@@ -220,17 +220,8 @@
         }
 
         .status-left {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-            color: var(--text-secondary);
-        }
-
-        .status-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--safe-fg);
+            color: var(--safe-fg);
+            font-weight: 500;
         }
 
         /* MAIN CONTENT */
@@ -344,20 +335,13 @@
         .live-indicator {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 500;
-            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            color: var(--safe-fg);
             padding: 4px 8px;
             border-left: 1px solid var(--border-subtle);
             margin-left: 2px;
-        }
-
-        .live-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--safe-fg);
         }
 
         /* VIEW CONTAINER */
@@ -485,26 +469,15 @@
 
         /* STATUS BADGES */
         .badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 2px 8px;
-            border-radius: 999px;
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 3px;
             font-size: 10.5px;
             font-weight: 600;
             font-family: var(--font-mono);
-            letter-spacing: 0.02em;
-            line-height: 1.5;
+            letter-spacing: 0.03em;
+            line-height: 1.45;
             white-space: nowrap;
-        }
-
-        .badge::before {
-            content: '';
-            width: 5px;
-            height: 5px;
-            border-radius: 50%;
-            background: currentColor;
-            opacity: 0.9;
         }
 
         .badge-SAFE { background: var(--safe-bg); color: var(--safe-fg); border: 1px solid var(--safe-bd); }
@@ -512,7 +485,6 @@
         .badge-SUSPICIOUS { background: var(--suspicious-bg); color: var(--suspicious-fg); border: 1px solid var(--suspicious-bd); }
         .badge-BLOCKED { background: var(--blocked-bg); color: var(--blocked-fg); border: 1px solid var(--blocked-bd); }
         .badge-NEUTRAL { background: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-default); }
-        .badge-NEUTRAL::before { background: var(--text-muted); }
 
         /* FEATURE BARS */
         .feature-row { margin-bottom: 11px; }
@@ -1085,10 +1057,7 @@
 
         <div class="sidebar-footer">
             <div class="system-status">
-                <span class="status-left">
-                    <span class="status-dot"></span>
-                    <span>Proxy online</span>
-                </span>
+                <span class="status-left">Proxy online</span>
                 <span>m5</span>
             </div>
         </div>
@@ -1114,10 +1083,7 @@
                     <span>Refresh</span>
                 </button>
 
-                <div class="live-indicator">
-                    <span class="live-dot"></span>
-                    <span>Live</span>
-                </div>
+                <div class="live-indicator">LIVE</div>
             </div>
         </header>
 
