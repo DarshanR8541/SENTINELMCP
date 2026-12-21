@@ -3,46 +3,87 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SentinelMCP — Security Operations Center (SOC) Dashboard</title>
-    <!-- Cytoscape.js for Graph Analysis -->
+    <title>SentinelMCP — Security Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.26.0/cytoscape.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <!-- Google Font Inter -->
     <style>
-        
-                :root {
-            --bg-dark: #0f172a;
-            --sidebar-bg: #162032;
-            --panel-bg: #0f172a;
-            --panel-card-bg: #1e293b;
-            --border-color: #334155;
-            --border-light: #475569;
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --accent-blue: #3b82f6;
-            --accent-green: #10b981;
-            --accent-amber: #f59e0b;
-            --accent-red: #ef4444;
+        :root {
+            --bg-canvas: #0b0c0e;
+            --bg-chrome: #0e0f12;
+            --bg-surface: #121317;
+            --bg-elevated: #17191e;
+            --bg-hover: #1d1f26;
+            --border-subtle: #21232b;
+            --border-default: #2a2d36;
+            --border-strong: #3c404d;
+
+            --text-primary: #eceef2;
+            --text-secondary: #a0a6b3;
+            --text-muted: #6c7280;
+
+            --btn-primary-bg: #eceef2;
+            --btn-primary-text: #0b0c0e;
+            --btn-primary-hover: #ffffff;
+
+            --safe-fg: #3dd68c;
+            --safe-bg: rgba(61, 214, 140, 0.09);
+            --safe-bd: rgba(61, 214, 140, 0.24);
+
+            --monitor-fg: #70b4ff;
+            --monitor-bg: rgba(112, 180, 255, 0.09);
+            --monitor-bd: rgba(112, 180, 255, 0.24);
+
+            --suspicious-fg: #eab34d;
+            --suspicious-bg: rgba(234, 179, 77, 0.09);
+            --suspicious-bd: rgba(234, 179, 77, 0.25);
+
+            --blocked-fg: #ee6f6f;
+            --blocked-bg: rgba(238, 111, 111, 0.1);
+            --blocked-bd: rgba(238, 111, 111, 0.25);
+
+            --accent-blue: var(--monitor-fg);
+            --accent-green: var(--safe-fg);
+            --accent-amber: var(--suspicious-fg);
+            --accent-red: var(--blocked-fg);
+            --panel-bg: var(--bg-surface);
+            --panel-card-bg: var(--bg-elevated);
+            --sidebar-bg: var(--bg-chrome);
+            --border-color: var(--border-subtle);
+            --border-light: var(--border-default);
+
+            --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
             --radius-sm: 4px;
             --radius-md: 6px;
             --radius-lg: 8px;
         }
 
+        * {
+            box-sizing: border-box;
+        }
 
-        * { box-sizing: border-box; }
-
-        body {
+        html, body {
             margin: 0;
             padding: 0;
-            background-color: var(--bg-dark);
+            height: 100%;
+            background: var(--bg-canvas);
             color: var(--text-primary);
-            font-family: Arial, sans-serif;
+            font-family: var(--font-sans);
             font-size: 13px;
-            height: 100vh;
+            line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
             overflow: hidden;
-            display: flex;
         }
+
+        /* Subtle scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #262932; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #363a46; }
 
         .app-container {
             display: flex;
@@ -53,373 +94,931 @@
 
         /* SIDEBAR */
         .sidebar {
-            width: 250px;
-            min-width: 250px;
-            background-color: var(--sidebar-bg);
-            border-right: 1px solid var(--border-color);
+            width: 226px;
+            min-width: 226px;
+            background: var(--bg-chrome);
+            border-right: 1px solid var(--border-subtle);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             z-index: 20;
-            transition: all 0.3s ease;
         }
 
         .sidebar-header {
-            padding: 20px 18px;
+            height: 52px;
+            padding: 0 16px;
             display: flex;
             align-items: center;
-            gap: 12px;
-            border-bottom: 1px solid var(--border-color);
+            gap: 10px;
+            border-bottom: 1px solid var(--border-subtle);
         }
 
         .brand-logo {
-            width: 34px;
-            background-color: var(--accent-blue);
-            height: 34px;
-            background-color: #3b82f6;
-            border-radius: 8px;
+            width: 24px;
+            height: 24px;
+            border-radius: 5px;
+            border: 1px solid var(--border-default);
+            background: var(--bg-elevated);
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: none;
+            flex-shrink: 0;
         }
 
-        .brand-logo svg { width: 20px; height: 20px; fill: #fff; }
+        .brand-logo svg {
+            width: 14px;
+            height: 14px;
+            color: var(--text-primary);
+        }
 
-        .brand-info { display: flex; flex-direction: column; }
-        .brand-name { font-size: 15px; font-weight: bold; color: #ffffff; }
-        .brand-sub { font-size: 10px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .brand-info {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+        }
+
+        .brand-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
 
         .sidebar-nav {
-            padding: 16px 12px;
+            padding: 12px 10px;
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 2px;
             overflow-y: auto;
         }
 
         .nav-section-title {
-            font-size: 10px;
-            font-weight: 700;
+            font-size: 10.5px;
+            font-weight: 500;
             color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            padding: 10px 10px 4px 10px;
+            padding: 10px 10px 6px;
+            letter-spacing: 0.02em;
         }
 
         .nav-item {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 10px 14px;
+            gap: 10px;
+            padding: 7px 10px;
             color: var(--text-secondary);
-            border-radius: var(--radius-sm);
+            border-radius: var(--radius-md);
             text-decoration: none;
+            font-size: 12.5px;
             font-weight: 500;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: background 0.12s ease, color 0.12s ease;
+            border: 1px solid transparent;
         }
 
-        .nav-item:hover { background-color: var(--sidebar-bg); color: var(--text-primary); }
-        .nav-item.active {
-            background-color: var(--sidebar-bg);
-            color: var(--accent-blue);
-            font-weight: 600;
-            border-left: 1px solid var(--border-color);
+        .nav-item:hover {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
         }
-        .nav-item svg { width: 18px; height: 18px; stroke-width: 2; }
+
+        .nav-item.active {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: var(--border-subtle);
+        }
+
+        .nav-item svg {
+            width: 15px;
+            height: 15px;
+            stroke-width: 1.75;
+            opacity: 0.78;
+            flex-shrink: 0;
+        }
+
+        .nav-item.active svg {
+            opacity: 1;
+        }
 
         .sidebar-footer {
-            padding: 16px;
-            border-top: 1px solid var(--border-color);
-            background-color: var(--panel-bg);
+            padding: 12px 14px;
+            border-top: 1px solid var(--border-subtle);
         }
 
         .system-status {
             display: flex;
             align-items: center;
-            gap: 10px;
+            justify-content: space-between;
             font-size: 11px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+
+        .status-left {
+            display: flex;
+            align-items: center;
+            gap: 7px;
             color: var(--text-secondary);
-            font-weight: 500;
-            background-color: var(--panel-card-bg);
-            padding: 8px 12px;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border-color);
         }
 
         .status-dot {
-            width: 8px;
-            height: 8px;
+            width: 6px;
+            height: 6px;
             border-radius: 50%;
-            background-color: var(--accent-green);
-            
+            background: var(--safe-fg);
         }
 
-        /* MAIN CONTENT AREA */
+        /* MAIN CONTENT */
         .main-content {
             flex: 1;
             display: flex;
             flex-direction: column;
             height: 100vh;
             overflow: hidden;
-            background-color: var(--bg-dark);
+            background: var(--bg-canvas);
         }
 
         /* TOP HEADER */
         .top-header {
-            height: 60px;
-            min-height: 60px;
-            background-color: var(--sidebar-bg);
-            border-bottom: 1px solid var(--border-color);
+            height: 52px;
+            min-height: 52px;
+            background: var(--bg-chrome);
+            border-bottom: 1px solid var(--border-subtle);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 24px;
+            padding: 0 22px;
             z-index: 10;
         }
 
-        .header-title-group { display: flex; align-items: center; gap: 12px; }
-        .header-page-title { font-size: 17px; font-weight: bold; margin: 0; color: #ffffff; }
-        .header-page-subtitle { font-size: 12px; color: var(--text-muted); border-left: 1px solid var(--border-color); padding-left: 12px; }
+        .header-title-group {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            min-width: 0;
+        }
 
-        .header-actions { display: flex; align-items: center; gap: 14px; }
+        .header-page-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 0;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+        }
 
-        .search-box { position: relative; width: 220px; }
+        .header-page-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-box {
+            position: relative;
+            width: 210px;
+        }
+
         .search-box input {
             width: 100%;
-            padding: 7px 12px 7px 32px;
-            background-color: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
+            margin: 0;
+            padding: 6px 10px 6px 30px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-md);
             color: var(--text-primary);
             font-size: 12px;
+            font-family: var(--font-sans);
             outline: none;
-            transition: all 0.2s;
+            transition: border-color 0.12s ease;
         }
-        .search-box input:focus { border-color: var(--accent-blue);  }
-        .search-box svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; stroke: var(--text-muted); }
+
+        .search-box input::placeholder { color: var(--text-muted); }
+        .search-box input:focus { border-color: var(--border-strong); }
+
+        .search-box svg {
+            position: absolute;
+            left: 9px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 13px;
+            height: 13px;
+            stroke: var(--text-muted);
+            pointer-events: none;
+        }
 
         .btn-header {
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 6px;
-            background-color: var(--panel-bg);
-            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-default);
             color: var(--text-secondary);
-            padding: 6px 12px;
-            border-radius: var(--radius-sm);
+            padding: 5.5px 10px;
+            border-radius: var(--radius-md);
             cursor: pointer;
             font-size: 12px;
-            font-weight: 600;
-            transition: all 0.2s;
+            font-weight: 500;
+            font-family: var(--font-sans);
+            transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
         }
-        .btn-header:hover { background-color: var(--border-color); color: var(--text-primary); }
 
-        .live-status-pill {
-            display: flex;
+        .btn-header:hover {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+
+        .live-indicator {
+            display: inline-flex;
             align-items: center;
-            gap: 8px;
-            
-            border: 1px solid var(--border-color);
-            color: var(--accent-green);
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.3px;
+            gap: 6px;
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            padding: 4px 8px;
+            border-left: 1px solid var(--border-subtle);
+            margin-left: 2px;
         }
 
-        .live-pulse {
-            width: 7px;
-            height: 7px;
+        .live-dot {
+            width: 6px;
+            height: 6px;
             border-radius: 50%;
-            background-color: var(--accent-green);
-            animation: pulse 1.8s infinite;
+            background: var(--safe-fg);
         }
 
-        @keyframes pulse {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-            70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-        }
-
-        /* VIEW CONTAINER & SECTIONS */
+        /* VIEW CONTAINER */
         .view-container {
             flex: 1;
-            padding: 20px 24px;
+            padding: 20px 22px;
             overflow-y: auto;
-            position: relative;
         }
 
-        .view-section { display: none; flex-direction: column; gap: 20px; width: 100%; }
-        .view-section.active { display: flex; }
+        .view-section {
+            display: none;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+            max-width: 1440px;
+            margin: 0 auto;
+        }
 
-        /* CARDS & PANELS */
+        .view-section.active {
+            display: flex;
+        }
+
+        /* PANELS */
         .card {
-            background-color: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 18px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 16px 18px;
         }
 
         .card-title {
-            font-size: 13px;
-            font-weight: 700;
-            color: var(--text-secondary);
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-primary);
             margin-bottom: 14px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 12px;
         }
 
-        /* KPI STAT CARDS */
-        .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
-        .stat-card {
-            background-color: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 16px;
+        .card-title-muted {
+            font-size: 11.5px;
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        /* UNIFIED METRICS STRIP */
+        .stats-strip {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .stat-cell {
+            padding: 14px 18px;
             display: flex;
             flex-direction: column;
-            position: relative;
-            overflow: hidden;
-            transition: transform 0.2s, border-color 0.2s;
+            gap: 4px;
+            border-right: 1px solid var(--border-subtle);
         }
-        .stat-card:hover { border-color: var(--border-light); transform: translateY(-2px); }
-        .stat-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
-        .stat-value { font-size: 24px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.5px; }
-        .stat-sub { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
 
-        /* BADGES */
-        .badge {
-            padding: 4px 10px;
-            border-radius: 4px;
+        .stat-cell:last-child {
+            border-right: none;
+        }
+
+        .stat-label {
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .stat-sub {
             font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.4px;
-            display: inline-block;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
         }
-        .badge-SAFE { background-color: var(--sidebar-bg); color: var(--accent-green); border: 1px solid var(--accent-green); }
-        .badge-MONITOR { background-color: var(--sidebar-bg); color: var(--accent-blue); border: 1px solid var(--accent-blue); }
-        .badge-SUSPICIOUS { background-color: var(--sidebar-bg); color: var(--accent-amber); border: 1px solid var(--accent-amber); }
-        .badge-BLOCKED { background-color: var(--sidebar-bg); color: var(--accent-red); border: 1px solid var(--accent-red);  }
 
-        /* FEATURE PROGRESS BARS */
-        .feature-row { margin-bottom: 12px; }
-        .feature-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; margin-bottom: 5px; color: var(--text-secondary); }
-        .progress-bar-bg { background-color: #e9ecef; height: 7px; border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); }
-        .progress-bar-fill { height: 100%; background-color: #3b82f6; border-radius: 4px; transition: width 0.4s ease; }
+        /* SCORE SUBGRID */
+        .score-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            background: var(--bg-canvas);
+            overflow: hidden;
+        }
+
+        .score-meta-cell {
+            padding: 10px 12px;
+            border-right: 1px solid var(--border-subtle);
+        }
+
+        .score-meta-cell:last-child {
+            border-right: none;
+        }
+
+        .score-meta-label {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .score-meta-value {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-top: 3px;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* STATUS BADGES */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 600;
+            font-family: var(--font-mono);
+            letter-spacing: 0.02em;
+            line-height: 1.5;
+            white-space: nowrap;
+        }
+
+        .badge::before {
+            content: '';
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+            opacity: 0.9;
+        }
+
+        .badge-SAFE { background: var(--safe-bg); color: var(--safe-fg); border: 1px solid var(--safe-bd); }
+        .badge-MONITOR { background: var(--monitor-bg); color: var(--monitor-fg); border: 1px solid var(--monitor-bd); }
+        .badge-SUSPICIOUS { background: var(--suspicious-bg); color: var(--suspicious-fg); border: 1px solid var(--suspicious-bd); }
+        .badge-BLOCKED { background: var(--blocked-bg); color: var(--blocked-fg); border: 1px solid var(--blocked-bd); }
+        .badge-NEUTRAL { background: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-default); }
+        .badge-NEUTRAL::before { background: var(--text-muted); }
+
+        /* FEATURE BARS */
+        .feature-row { margin-bottom: 11px; }
+        .feature-row:last-child { margin-bottom: 0; }
+        .feature-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11.5px;
+            margin-bottom: 5px;
+            color: var(--text-secondary);
+        }
+        .feature-header span:last-child {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        .progress-bar-bg {
+            background: #1d2028;
+            height: 5px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--monitor-fg);
+            border-radius: 3px;
+            transition: width 0.28s ease, background-color 0.2s ease;
+        }
 
         /* TABLES */
-        .table-responsive { width: 100%; overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
-        th { background-color: var(--panel-card-bg); color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 0.6px; padding: 10px 14px; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; }
-        td { padding: 11px 14px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
-        tr:hover td { background-color: var(--sidebar-bg); }
-        .mono { font-family: Consolas, monospace; font-size: 11px; }
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            text-align: left;
+            font-variant-numeric: tabular-nums;
+        }
+        th {
+            background: var(--bg-surface);
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 11px;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border-default);
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            white-space: nowrap;
+        }
+        td {
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            vertical-align: middle;
+        }
+        td strong {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: var(--bg-elevated); color: var(--text-primary); }
+
+        .mono {
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            font-variant-numeric: tabular-nums;
+        }
 
         /* FORM CONTROLS */
-        label { font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-top: 10px; display: block; text-transform: uppercase; letter-spacing: 0.4px; }
-                        input, select, textarea {
-            width: 100%;
-            padding: 9px 12px;
-            margin-top: 5px;
-            background-color: var(--panel-bg);
-            color: var(--text-primary);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            font-family: Arial, sans-serif;
-            font-size: 13px;
-            transition: all 0.2s;
+        label {
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-top: 12px;
+            display: block;
         }
-        input:focus, select:focus, textarea:focus { border-color: var(--accent-blue);  }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 7.5px 10px;
+            margin-top: 5px;
+            background: var(--bg-canvas);
+            color: var(--text-primary);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-md);
+            font-family: var(--font-sans);
+            font-size: 12.5px;
+            outline: none;
+            transition: border-color 0.12s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--border-strong);
+        }
+
+        select {
+            cursor: pointer;
+        }
+
+        textarea.mono {
+            font-family: var(--font-mono);
+            font-size: 12px;
+        }
 
         .btn-primary {
             margin-top: 16px;
-            padding: 11px 18px;
-            background-color: #3b82f6;
-            color: var(--text-primary);
-            border: none;
-            border-radius: var(--radius-sm);
-            font-weight: 700;
-            font-size: 12px;
-            letter-spacing: 0.4px;
+            padding: 8.5px 14px;
+            background: var(--btn-primary-bg);
+            color: var(--btn-primary-text);
+            border: 1px solid transparent;
+            border-radius: var(--radius-md);
+            font-family: var(--font-sans);
+            font-weight: 600;
+            font-size: 12.5px;
             cursor: pointer;
             width: 100%;
-            
-            transition: all 0.2s ease;
+            transition: background 0.12s ease;
         }
-        .btn-primary:hover { background-color: #2563eb; transform: translateY(-1px); }
 
-        
-        /* CHAT MARKDOWN STYLES */
-        #chat-stream-container h3 { font-size: 14px; font-weight: 800; color: var(--text-primary); margin: 10px 0 4px 0; border-bottom: 1px solid var(--border-color); padding-bottom: 4px; }
-        #chat-stream-container h2 { font-size: 15px; font-weight: 800; color: var(--text-primary); margin: 12px 0 6px 0; }
-        #chat-stream-container strong { color: var(--text-primary); }
-        #chat-stream-container code:not(pre code) { background: var(--sidebar-bg); padding: 2px 6px; border-radius: 4px; color: var(--accent-blue); border: 1px solid var(--border-color); font-family: Consolas, monospace; font-size: 11px; }
-        #chat-stream-container pre { background: var(--sidebar-bg); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); overflow-x: auto; color: var(--text-primary); font-family: Consolas, monospace; font-size: 11px; margin: 6px 0; }
-        #chat-stream-container blockquote { border-left: 2px solid var(--border-color); padding-left: 10px; margin: 6px 0; color: var(--text-secondary); font-style: italic; }
-        #chat-stream-container ul { margin: 6px 0; padding-left: 20px; }
-        #chat-stream-container p { margin: 6px 0; }
-        #chat-stream-container table { margin: 10px 0; border: 1px solid var(--border-color); border-radius: 4px; overflow: hidden; width: 100%; border-collapse: collapse; }
-        #chat-stream-container th { background-color: var(--panel-card-bg); color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border-color); text-align: left; }
-        #chat-stream-container td { padding: 8px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
+        .btn-primary:hover {
+            background: var(--btn-primary-hover);
+        }
 
-        /* CYTOSCAPE CANVAS */
+        .btn-primary:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            padding: 5.5px 10px;
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-md);
+            font-family: var(--font-sans);
+            font-weight: 500;
+            font-size: 11.5px;
+            cursor: pointer;
+            transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+
+        .btn-approve {
+            padding: 6px 12px;
+            background: var(--safe-fg);
+            color: #07140d;
+            border: none;
+            border-radius: var(--radius-md);
+            font-family: var(--font-sans);
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .btn-approve:hover { filter: brightness(1.06); }
+
+        .btn-deny {
+            padding: 6px 12px;
+            background: transparent;
+            color: var(--blocked-fg);
+            border: 1px solid var(--blocked-bd);
+            border-radius: var(--radius-md);
+            font-family: var(--font-sans);
+            font-weight: 500;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .btn-deny:hover { background: var(--blocked-bg); }
+
+        /* CHAT WORKSPACE */
+        .chat-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .chat-toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chat-shell {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 156px);
+            min-height: 520px;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .chat-inspector {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            height: calc(100vh - 156px);
+            min-height: 520px;
+            overflow-y: auto;
+        }
+
+        #chat-stream-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        #chat-stream-container h3 { font-size: 13px; font-weight: 600; color: var(--text-primary); margin: 10px 0 4px; }
+        #chat-stream-container h2 { font-size: 14px; font-weight: 600; color: var(--text-primary); margin: 12px 0 6px; }
+        #chat-stream-container strong { color: var(--text-primary); font-weight: 600; }
+        #chat-stream-container hr { border: none; border-top: 1px solid var(--border-subtle); margin: 10px 0; }
+        #chat-stream-container code:not(pre code) {
+            background: var(--bg-elevated);
+            padding: 1.5px 5px;
+            border-radius: 4px;
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            font-family: var(--font-mono);
+            font-size: 11px;
+        }
+        #chat-stream-container pre {
+            background: var(--bg-canvas);
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
+            overflow-x: auto;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            margin: 8px 0;
+        }
+        #chat-stream-container blockquote {
+            border-left: 2px solid var(--border-strong);
+            padding-left: 10px;
+            margin: 6px 0;
+            color: var(--text-secondary);
+        }
+        #chat-stream-container ul { margin: 6px 0; padding-left: 18px; }
+        #chat-stream-container li { margin: 2px 0; }
+        #chat-stream-container p { margin: 5px 0; }
+        #chat-stream-container table { margin: 8px 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
+
+        .chat-empty {
+            color: var(--text-muted);
+            font-size: 12.5px;
+            padding: 14px 16px;
+            border: 1px dashed var(--border-default);
+            border-radius: var(--radius-md);
+            background: var(--bg-canvas);
+            line-height: 1.55;
+        }
+
+        .chat-msg-user {
+            align-self: flex-end;
+            max-width: 78%;
+            background: var(--bg-hover);
+            border: 1px solid var(--border-default);
+            padding: 9px 13px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            color: var(--text-primary);
+            line-height: 1.45;
+        }
+
+        .chat-msg-assistant {
+            align-self: flex-start;
+            max-width: 92%;
+            width: 100%;
+            background: transparent;
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 6px 2px 14px;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .trace-block {
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 8px 12px;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+        }
+
+        .trace-block.is-blocked { border-color: var(--blocked-bd); }
+        .trace-block.is-confirm { border-color: var(--suspicious-bd); }
+
+        .trace-block summary {
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .trace-block summary::-webkit-details-marker { display: none; }
+
+        .trace-body {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 11.5px;
+        }
+
+        .chat-composer {
+            padding: 12px 14px;
+            background: var(--bg-chrome);
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .chat-confirm-bar {
+            display: none;
+            background: rgba(234, 179, 77, 0.06);
+            border-top: 1px solid var(--suspicious-bd);
+            padding: 11px 16px;
+        }
+
+        .chat-confirm-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .inspector-kv {
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 11.5px;
+        }
+
+        .inspector-kv-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .inspector-kv-row span:first-child { color: var(--text-muted); }
+
+        /* CYTOSCAPE GRAPH */
         #cy {
             width: 100%;
             height: 500px;
-            background-color: var(--sidebar-bg);
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border-color);
+            background-color: var(--bg-canvas);
+            background-image: radial-gradient(#1f222b 1px, transparent 1px);
+            background-size: 18px 18px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-subtle);
         }
 
-        /* MODAL / DRAWER */
+        .btn-group {
+            display: inline-flex;
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+
+        .btn-group button {
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: none;
+            border-right: 1px solid var(--border-default);
+            padding: 4px 10px;
+            font-size: 11.5px;
+            font-family: var(--font-sans);
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .btn-group button:last-child { border-right: none; }
+        .btn-group button:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+        /* MODAL */
         .modal-overlay {
             display: none;
             position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background-color: var(--sidebar-bg);
+            inset: 0;
+            background: rgba(0, 0, 0, 0.68);
             backdrop-filter: blur(4px);
             z-index: 100;
             align-items: center;
             justify-content: center;
         }
+
         .modal-card {
-            background-color: var(--panel-bg);
-            border: 1px solid var(--border-light);
+            background: var(--bg-surface);
+            border: 1px solid var(--border-default);
             border-radius: var(--radius-lg);
-            width: 680px;
-            max-width: 90vw;
+            width: 640px;
+            max-width: 92vw;
             max-height: 85vh;
             overflow-y: auto;
-            padding: 24px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            padding: 20px 22px;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 14px;
         }
-        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; }
-        .modal-title { font-size: 16px; font-weight: 800; color: var(--text-primary); }
-        .btn-close { background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; }
-        .btn-close:hover { color: var(--text-primary); }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 10px;
+        }
+
+        .modal-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+        }
+
+        .btn-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 18px;
+            cursor: pointer;
+            line-height: 1;
+            padding: 2px 6px;
+            border-radius: var(--radius-sm);
+        }
+
+        .btn-close:hover { background: var(--bg-elevated); color: var(--text-primary); }
 
         /* GRID LAYOUTS */
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
-        .grid-73 { display: grid; grid-template-columns: 7fr 3fr; gap: 20px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .grid-73 { display: grid; grid-template-columns: minmax(0, 7fr) minmax(290px, 3fr); gap: 16px; }
 
-        @media (max-width: 1024px) {
-            .stats-grid { grid-template-columns: repeat(3, 1fr); }
-            .grid-2, .grid-3, .grid-73 { grid-template-columns: 1fr; }
-            .sidebar { width: 70px; min-width: 70px; }
-            .brand-info, .sidebar-footer, .nav-item span { display: none; }
-            .nav-item { justify-content: center; padding: 12px; }
+        .code-panel {
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            color: var(--text-secondary);
+            font-size: 11.5px;
+            line-height: 1.5;
+        }
+
+        .policy-card {
+            background: var(--bg-canvas);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 11px 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .legend-row {
+            display: flex;
+            gap: 16px;
+            font-size: 11px;
+            color: var(--text-muted);
+            padding-top: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .legend-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        @media (max-width: 1100px) {
+            .stats-strip { grid-template-columns: repeat(3, 1fr); }
+            .stat-cell { border-bottom: 1px solid var(--border-subtle); }
+            .score-meta-grid { grid-template-columns: repeat(2, 1fr); }
+            .grid-2, .grid-73 { grid-template-columns: 1fr; }
+            .chat-shell, .chat-inspector { height: auto; min-height: 460px; }
+            .sidebar { width: 56px; min-width: 56px; }
+            .brand-info, .sidebar-footer, .nav-section-title, .nav-item span { display: none; }
+            .sidebar-header { justify-content: center; padding: 0; }
+            .nav-item { justify-content: center; padding: 9px; }
         }
     </style>
 </head>
@@ -432,58 +1031,65 @@
         <div>
             <div class="sidebar-header">
                 <div class="brand-logo">
-                    <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8s0 0 0 0z"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
                 </div>
                 <div class="brand-info">
                     <span class="brand-name">SentinelMCP</span>
-                    <span class="brand-sub">SOC Operations</span>
+                    <span class="brand-sub">Interceptor Proxy</span>
                 </div>
             </div>
 
             <nav class="sidebar-nav">
-                <div class="nav-section-title">Navigation</div>
+                <div class="nav-section-title">Console</div>
 
                 <a class="nav-item active" onclick="switchView('dashboard', this)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-                    <span>Dashboard</span>
+                    <span>Overview</span>
                 </a>
 
                 <a class="nav-item" onclick="switchView('chatbot', this)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2 2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><rect x="4" y="8" width="16" height="12" rx="2"/><circle cx="9" cy="13" r="1.5"/><circle cx="15" cy="13" r="1.5"/><path d="M9 17h6"/></svg>
-                    <span>SentinelMCP AI</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    <span>Assistant</span>
                 </a>
 
                 <a class="nav-item" onclick="switchView('interceptor', this)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-                    <span>Live Interceptor</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    <span>Live stream</span>
                 </a>
 
                 <a class="nav-item" onclick="switchView('manual-test', this)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                    <span>Manual Security Test</span>
+                    <span>Manual test</span>
                 </a>
 
                 <a class="nav-item" onclick="switchView('session-graph', this)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                    <span>Session Graph</span>
+                    <span>Session graph</span>
                 </a>
 
+                <div class="nav-section-title">Records</div>
+
                 <a class="nav-item" onclick="switchView('audit-logs', this)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                    <span>Audit Logs</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    <span>Audit logs</span>
                 </a>
 
                 <a class="nav-item" onclick="switchView('policies', this)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span>Policies &amp; Tools</span>
+                    <span>Policies &amp; tools</span>
                 </a>
             </nav>
         </div>
 
         <div class="sidebar-footer">
             <div class="system-status">
-                <div class="status-dot"></div>
-                <span>SentinelMCP Online</span>
+                <span class="status-left">
+                    <span class="status-dot"></span>
+                    <span>Proxy online</span>
+                </span>
+                <span>m5</span>
             </div>
         </div>
     </aside>
@@ -493,383 +1099,374 @@
 
         <header class="top-header">
             <div class="header-title-group">
-                <h1 class="header-page-title" id="page-title">Dashboard Overview</h1>
-                <span class="header-page-subtitle" id="page-subtitle">Real-Time Security Interception &amp; Monitoring</span>
+                <h1 class="header-page-title" id="page-title">Overview</h1>
+                <span class="header-page-subtitle" id="page-subtitle">Runtime risk scoring and request interception</span>
             </div>
 
             <div class="header-actions">
                 <div class="search-box">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                     <input type="text" id="global-search" placeholder="Search sessions, tools..." oninput="handleGlobalSearch(this.value)">
                 </div>
 
                 <button class="btn-header" onclick="updateDashboard()">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                     <span>Refresh</span>
                 </button>
 
-                <div class="live-status-pill">
-                    <div class="live-pulse"></div>
-                    <span>LIVE INTERCEPTOR ACTIVE</span>
+                <div class="live-indicator">
+                    <span class="live-dot"></span>
+                    <span>Live</span>
                 </div>
             </div>
         </header>
 
         <div class="view-container">
 
-            <!-- VIEW 1: DASHBOARD OVERVIEW -->
+            <!-- VIEW 1: OVERVIEW -->
             <div class="view-section active" id="view-dashboard">
 
-                <!-- Top KPI Cards -->
-                <div class="stats-grid">
-                    <div class="stat-card">
-                        <span class="stat-label">Total Requests</span>
+                <div class="stats-strip">
+                    <div class="stat-cell">
+                        <span class="stat-label">Total requests</span>
                         <span class="stat-value" id="stat-total">0</span>
-                        <span class="stat-sub">Runtime Intercepted</span>
+                        <span class="stat-sub">Intercepted calls</span>
                     </div>
 
-                    <div class="stat-card">
-                        <span class="stat-label">Blocked Requests</span>
-                        <span class="stat-value" id="stat-blocked" style="color: var(--accent-red);">0</span>
-                        <span class="stat-sub">Zero-Trust Intercepted</span>
+                    <div class="stat-cell">
+                        <span class="stat-label">Blocked</span>
+                        <span class="stat-value" id="stat-blocked" style="color: var(--blocked-fg);">0</span>
+                        <span class="stat-sub">Denied at proxy</span>
                     </div>
 
-                    <div class="stat-card">
-                        <span class="stat-label">Sandboxed Count</span>
-                        <span class="stat-value" id="stat-sandboxed" style="color: var(--accent-amber);">0</span>
-                        <span class="stat-sub">DB Security Isolated</span>
+                    <div class="stat-cell">
+                        <span class="stat-label">Sandboxed</span>
+                        <span class="stat-value" id="stat-sandboxed" style="color: var(--suspicious-fg);">0</span>
+                        <span class="stat-sub">Isolated execution</span>
                     </div>
 
-                    <div class="stat-card">
-                        <span class="stat-label">Mean SRI Risk Score</span>
+                    <div class="stat-cell">
+                        <span class="stat-label">Mean SRI</span>
                         <span class="stat-value" id="stat-mean-sri">0.0</span>
-                        <span class="stat-sub">Scale 0 - 100 SRI</span>
+                        <span class="stat-sub">0 – 100 scale</span>
                     </div>
 
-                    <div class="stat-card">
-                        <span class="stat-label">Mean Interceptor Latency</span>
+                    <div class="stat-cell">
+                        <span class="stat-label">Avg latency</span>
                         <span class="stat-value" id="stat-mean-latency">0.00 ms</span>
-                        <span class="stat-sub" id="stat-latency-sub">Pure Scoring: 0.00 ms | Wall-Clock: 0.00 ms</span>
+                        <span class="stat-sub" id="stat-latency-sub">Scoring: 0.00 ms · Total: 0.00 ms</span>
                     </div>
                 </div>
 
-                <!-- SRI Overview & 5-Features -->
                 <div class="grid-2">
                     <div class="card">
                         <div class="card-title">
-                            <span>SRI Risk Score &amp; Decision Band</span>
+                            <span>Latest risk evaluation</span>
                             <span id="decision-badge" class="badge badge-SAFE">SAFE</span>
                         </div>
 
-                        <div style="display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px;">
-                            <span style="font-size: 42px; font-weight: 800; color: var(--text-primary); letter-spacing: -1px;" id="sri-score">0</span>
-                            <span style="font-size: 14px; color: var(--text-secondary); font-weight: 600;">/ 100 SRI</span>
+                        <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 18px;">
+                            <span style="font-size: 38px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.03em; font-family: var(--font-mono); font-variant-numeric: tabular-nums; line-height: 1;" id="sri-score">0</span>
+                            <span style="font-size: 13px; color: var(--text-muted); font-family: var(--font-mono);">/ 100 SRI</span>
                         </div>
 
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12px; color: var(--text-secondary);">
-                            <div style="background-color: var(--panel-card-bg); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
-                                <div style="color: var(--text-muted); font-size: 10px; font-weight: 700; text-transform: uppercase;">Base SRI (Features)</div>
-                                <div style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-top: 4px;" id="sri-base">0</div>
+                        <div class="score-meta-grid">
+                            <div class="score-meta-cell">
+                                <div class="score-meta-label">Base score</div>
+                                <div class="score-meta-value" id="sri-base">0</div>
                             </div>
-                            <div style="background-color: var(--panel-card-bg); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
-                                <div style="color: var(--text-muted); font-size: 10px; font-weight: 700; text-transform: uppercase;">Graph Bonus</div>
-                                <div style="font-size: 16px; font-weight: 700; color: var(--accent-red); margin-top: 4px;" id="sri-graph">+0</div>
+                            <div class="score-meta-cell">
+                                <div class="score-meta-label">Graph bonus</div>
+                                <div class="score-meta-value" style="color: var(--blocked-fg);" id="sri-graph">+0</div>
                             </div>
-                            <div style="background-color: var(--panel-card-bg); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
-                                <div style="color: var(--text-muted); font-size: 10px; font-weight: 700; text-transform: uppercase;">Injection Bonus</div>
-                                <div style="font-size: 16px; font-weight: 700; color: var(--accent-amber); margin-top: 4px;" id="sri-injection">+0</div>
+                            <div class="score-meta-cell">
+                                <div class="score-meta-label">Injection bonus</div>
+                                <div class="score-meta-value" style="color: var(--suspicious-fg);" id="sri-injection">+0</div>
                             </div>
-                            <div style="background-color: var(--panel-card-bg); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
-                                <div style="color: var(--text-muted); font-size: 10px; font-weight: 700; text-transform: uppercase;">Hysteresis Status</div>
-                                <div style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin-top: 4px;" id="sri-hysteresis">Inactive</div>
+                            <div class="score-meta-cell">
+                                <div class="score-meta-label">Hysteresis</div>
+                                <div class="score-meta-value" style="font-size: 12px; font-weight: 500;" id="sri-hysteresis">Inactive</div>
                             </div>
+                        </div>
+
+                        <div style="display: flex; gap: 12px; margin-top: 14px; font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); flex-wrap: wrap;">
+                            <span>0–20 safe</span>
+                            <span>21–50 monitor</span>
+                            <span>51–80 suspicious</span>
+                            <span>81–100 blocked</span>
                         </div>
                     </div>
 
                     <div class="card">
-                        <div class="card-title">5-Feature Security Risk Analysis</div>
+                        <div class="card-title">
+                            <span>Feature weights</span>
+                            <span class="card-title-muted">Latest intercepted call</span>
+                        </div>
 
                         <div class="feature-row">
-                            <div class="feature-header"><span>Context Drift (CD)</span><span id="score-cd">0.00</span></div>
+                            <div class="feature-header"><span>Context drift (CD · 30%)</span><span id="score-cd">0.00</span></div>
                             <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-cd" style="width: 0%;"></div></div>
                         </div>
                         <div class="feature-row">
-                            <div class="feature-header"><span>Policy Violation (PV)</span><span id="score-pv">0.00</span></div>
+                            <div class="feature-header"><span>Policy violation (PV · 20%)</span><span id="score-pv">0.00</span></div>
                             <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-pv" style="width: 0%;"></div></div>
                         </div>
                         <div class="feature-row">
-                            <div class="feature-header"><span>Transition Risk (TR)</span><span id="score-tr">0.00</span></div>
+                            <div class="feature-header"><span>Transition risk (TR · 25%)</span><span id="score-tr">0.00</span></div>
                             <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-tr" style="width: 0%;"></div></div>
                         </div>
                         <div class="feature-row">
-                            <div class="feature-header"><span>Source Trust (ST)</span><span id="score-st">0.00</span></div>
+                            <div class="feature-header"><span>Source trust (ST · 15%)</span><span id="score-st">0.00</span></div>
                             <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-st" style="width: 0%;"></div></div>
                         </div>
                         <div class="feature-row">
-                            <div class="feature-header"><span>ML Content Scanner (ML)</span><span id="score-ml">0.00</span></div>
+                            <div class="feature-header"><span>Content scanner (ML · 10%)</span><span id="score-ml">0.00</span></div>
                             <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-ml" style="width: 0%;"></div></div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Feed Table -->
-                <div class="card">
-                    <div class="card-title">
-                        <span>Live Interceptor Activity Feed</span>
-                        <span style="font-size: 11px; color: var(--text-muted);">Real-Time Audit Stream</span>
+                <div class="card" style="padding: 16px 0 6px;">
+                    <div class="card-title" style="padding: 0 18px; margin-bottom: 10px;">
+                        <span>Recent activity</span>
+                        <span class="card-title-muted">Last 10 events</span>
                     </div>
 
-                    <div class="table-responsive" style="max-height: 280px;">
+                    <div class="table-responsive" style="max-height: 300px;">
                         <table>
                             <thead>
                                 <tr>
                                     <th>Timestamp</th>
-                                    <th>Session ID</th>
+                                    <th>Session</th>
                                     <th>Tool</th>
                                     <th>Action</th>
-                                    <th>User Role</th>
+                                    <th>Role</th>
                                     <th>SRI</th>
                                     <th>Decision</th>
                                 </tr>
                             </thead>
                             <tbody id="dash-feed-table-body">
-                                <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Loading runtime activity...</td></tr>
+                                <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading runtime activity...</td></tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- VIEW: SECURE AI ASSISTANT CHATBOT -->
+            <!-- VIEW 2: ASSISTANT -->
             <div class="view-section" id="view-chatbot">
-                <!-- Top Toolbar & Demo Shortcuts -->
-                <!-- Hidden inputs for JS to function without cluttering UI -->
                 <input type="hidden" id="chat-session-id" value="chat_session_001">
-                
-                <div style="display: flex; justify-content: flex-end; margin-bottom: 10px; align-items: center; gap: 10px;">
-                    <span style="font-size: 11px; font-weight: 600; color: var(--text-secondary);">USER ROLE:</span>
-                    <select id="chat-user-role" style="width: auto; padding: 4px 8px; font-size: 11px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--panel-card-bg); color: var(--text-primary); cursor: pointer;">
-                        <option value="junior_analyst" selected>junior_analyst</option>
-                        <option value="senior_analyst">senior_analyst</option>
-                        <option value="developer">developer</option>
-                        <option value="lead_engineer">lead_engineer</option>
-                        <option value="admin">admin</option>
-                    </select>
+
+                <div class="chat-toolbar">
+                    <div class="chat-toolbar-group">
+                        <span style="font-size: 11.5px; color: var(--text-muted);">Role</span>
+                        <select id="chat-user-role" style="width: auto; margin: 0; padding: 5px 9px; font-size: 12px;">
+                            <option value="junior_analyst" selected>junior_analyst</option>
+                            <option value="senior_analyst">senior_analyst</option>
+                            <option value="developer">developer</option>
+                            <option value="lead_engineer">lead_engineer</option>
+                            <option value="admin">admin</option>
+                        </select>
+                    </div>
+                    <div class="chat-toolbar-group">
+                        <button class="btn-secondary" onclick="createNewChatSession()">New session</button>
+                        <button class="btn-secondary" onclick="exportChatHistory()">Export JSON</button>
+                        <button class="btn-secondary" onclick="clearChatHistory()">Clear</button>
+                    </div>
                 </div>
-                
-                <!-- Main Grid Layout -->
+
                 <div class="grid-73">
-                    <!-- LEFT MAIN CHAT AREA -->
-                    <div class="card" style="display: flex; flex-direction: column; height: 580px; padding: 0; overflow: hidden; border: 1px solid var(--border-color);">
-                        <!-- Hidden Native File Input -->
+                    <div class="card chat-shell">
                         <input type="file" id="chat-file-input" style="display:none;" onchange="handleChatFileUpload(this)" accept=".pdf,.txt,.json,.csv,.md,.sql,.log">
 
-                        <!-- Chat Feed Stream -->
-                        <div id="chat-stream-container" style="flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px;">
-                            <!-- Welcome Banner -->
-                            <div style="background: var(--sidebar-bg); border: 1px solid rgba(59, 130, 246, 0.25); padding: 14px; border-radius: 8px; font-size: 12px; line-height: 1.5; color: var(--text-secondary);">
-                                <div style="font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                                    <span style="font-size: 16px;"></span> SentinelMCP AI
-                                </div>
-                                Enter queries below to interact with the protected MCP environment.
+                        <div id="chat-stream-container">
+                            <div class="chat-empty">
+                                Every tool call triggered from this chat passes through the SentinelMCP interceptor proxy before execution. Enter a query or attach a file below to inspect its risk score and trace.
                             </div>
                         </div>
 
-                        <!-- Attachment Preview Container (Hidden by default) -->
-                        <div id="chat-attachment-container" style="display: none; padding: 8px 16px; background-color: var(--panel-card-bg); border-top: 1px solid var(--border-color);">
-                            <div style="display: flex; align-items: center; justify-content: space-between; background: var(--sidebar-bg); border: 1px solid var(--accent-blue); padding: 6px 12px; border-radius: 6px; font-size: 11px;">
-                                <div style="display: flex; align-items: center; gap: 8px; color: var(--text-primary); font-weight: 600;">
-                                    <span> Attachment Staged:</span>
-                                    <span id="staged-file-name" style="color: var(--accent-blue); font-family: Consolas, monospace;">doc.pdf</span>
-                                    <span id="staged-file-size" style="color: var(--text-muted); font-size: 10px;">(0 KB)</span>
+                        <div id="chat-attachment-container" style="display: none; padding: 8px 14px; background: var(--bg-elevated); border-top: 1px solid var(--border-subtle);">
+                            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span style="color: var(--text-muted);">Attached</span>
+                                    <span id="staged-file-name" class="mono" style="color: var(--text-primary);">doc.pdf</span>
+                                    <span id="staged-file-size" class="mono" style="color: var(--text-muted); font-size: 11px;">(0 KB)</span>
                                 </div>
-                                <button onclick="clearStagedAttachment()" style="background: none; border: none; color: var(--accent-red); font-weight: 800; cursor: pointer; font-size: 14px;">✕</button>
+                                <button onclick="clearStagedAttachment()" class="btn-close" title="Remove attachment">&times;</button>
                             </div>
                         </div>
 
-                        <!-- Confirmation Banner Container (Hidden by default) -->
-                        <div id="chat-confirmation-box" style="display: none; background: var(--sidebar-bg); border-top: 2px solid var(--accent-amber); padding: 12px 18px;">
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div id="chat-confirmation-box" class="chat-confirm-bar">
+                            <div class="chat-confirm-inner">
                                 <div>
-                                    <div style="font-weight: 800; color: var(--accent-amber); font-size: 12px;"> HIGH-RISK ACTION APPROVAL REQUIRED</div>
-                                    <div style="font-size: 11px; color: var(--text-primary); margin-top: 2px;" id="confirmation-details-text">The requested operation requires manual approval.</div>
+                                    <div style="font-weight: 600; color: var(--suspicious-fg); font-size: 12px;">Approval required</div>
+                                    <div style="font-size: 11.5px; color: var(--text-secondary); margin-top: 2px;" id="confirmation-details-text">This action requires manual review before continuing.</div>
                                 </div>
                                 <div style="display: flex; gap: 8px;">
-                                    <button onclick="submitConfirmedAction(true)" style="padding: 6px 14px; background: var(--accent-green); color: #000; font-weight: 800; border: none; border-radius: 4px; cursor: pointer; font-size: 11px;">[ APPROVE ]</button>
-                                    <button onclick="submitConfirmedAction(false)" style="padding: 6px 14px; background: var(--accent-red); color: var(--text-primary); font-weight: 800; border: none; border-radius: 4px; cursor: pointer; font-size: 11px;">[ DENY ]</button>
+                                    <button class="btn-approve" onclick="submitConfirmedAction(true)">Approve</button>
+                                    <button class="btn-deny" onclick="submitConfirmedAction(false)">Deny</button>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Input Controls -->
-                        <div style="padding: 12px 16px; background-color: var(--sidebar-bg); border-top: 1px solid var(--border-color); display: flex; gap: 10px; align-items: center;">
-                            <button onclick="triggerChatFileUpload()" style="padding: 9px 12px; background: var(--panel-card-bg); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 12px; display: flex; align-items: center; gap: 6px; white-space: nowrap;" title="Upload Document / File (PDF, TXT, CSV, JSON, SQL, MD)">
-                                <span style="color: var(--text-secondary);">Attach File</span>
+                        <div class="chat-composer">
+                            <button class="btn-secondary" onclick="triggerChatFileUpload()" title="Attach PDF, TXT, CSV, JSON, SQL, MD" style="padding: 8px 11px; white-space: nowrap;">
+                                Attach
                             </button>
-                            <input type="text" id="chat-input-field" placeholder="Enter command or query (e.g. SELECT * FROM sessions, Parse incident_report.pdf)..." onkeydown="if(event.key === 'Enter') sendChatMessage()" style="margin: 0; flex: 1; padding: 10px 14px;">
-                            <button class="btn-primary" onclick="sendChatMessage()" style="margin: 0; width: auto; padding: 10px 20px;" id="chat-send-btn">
-                                <span>Execute</span>
+                            <input type="text" id="chat-input-field" placeholder="Ask a question or run a tool command..." onkeydown="if(event.key === 'Enter') sendChatMessage()" style="margin: 0; flex: 1; padding: 8px 12px;">
+                            <button class="btn-primary" onclick="sendChatMessage()" style="margin: 0; width: auto; padding: 8px 16px;" id="chat-send-btn">
+                                Send
                             </button>
                         </div>
                     </div>
 
-                    <!-- RIGHT SECURITY PANEL -->
-                    <div class="card" style="display: flex; flex-direction: column; gap: 14px; height: 580px; overflow-y: auto; border-left: 1px solid var(--border-color);">
+                    <div class="card chat-inspector">
                         <div class="card-title" style="margin-bottom: 0;">
-                            <span>Security Analysis</span>
+                            <span>Inspection</span>
                             <span id="chat-sec-badge" class="badge badge-SAFE">SAFE</span>
                         </div>
 
-                        <!-- SRI Score & Risk Level -->
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                            <div style="background-color: var(--panel-card-bg); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color);">
-                                <div style="font-size: 10px; color: var(--text-muted); font-weight: 700;">SRI SCORE</div>
-                                <div style="font-size: 26px; font-weight: 800; color: var(--text-primary); margin-top: 2px;"><span id="chat-sec-sri">0</span><span style="font-size: 12px; color: var(--text-muted); font-weight: 500;">/100</span></div>
+                        <div class="score-meta-grid" style="grid-template-columns: 1fr 1fr;">
+                            <div class="score-meta-cell">
+                                <div class="score-meta-label">SRI score</div>
+                                <div class="score-meta-value" style="font-size: 22px;"><span id="chat-sec-sri">0</span><span style="font-size: 11px; color: var(--text-muted); font-weight: 400;"> /100</span></div>
                             </div>
-
-                            <div style="background-color: var(--panel-card-bg); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color);">
-                                <div style="font-size: 10px; color: var(--text-muted); font-weight: 700;">RISK LEVEL</div>
-                                <div style="font-size: 16px; font-weight: 800; color: var(--accent-green); margin-top: 6px;" id="chat-sec-risk-level">LOW</div>
+                            <div class="score-meta-cell">
+                                <div class="score-meta-label">Risk level</div>
+                                <div class="score-meta-value" style="font-size: 13.5px; margin-top: 8px; color: var(--safe-fg);" id="chat-sec-risk-level">LOW</div>
                             </div>
                         </div>
 
-                        <!-- Tool & Execution Status -->
-                        <div style="background-color: var(--panel-card-bg); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 11px; display: flex; flex-direction: column; gap: 6px;">
-                            <div><strong style="color: var(--text-muted);">Tool Requested:</strong> <span id="chat-sec-tool" style="color: var(--text-primary); font-weight: 600;">None</span></div>
-                            <div><strong style="color: var(--text-muted);">Tool Executed:</strong> <span id="chat-sec-executed" style="font-weight: 700; color: var(--accent-green);">NO</span></div>
-                            <div><strong style="color: var(--text-muted);">Matched Security Path:</strong> <span id="chat-sec-path" style="color: var(--accent-red); font-weight: 700;">None</span></div>
+                        <div class="inspector-kv">
+                            <div class="inspector-kv-row"><span>Tool</span><span id="chat-sec-tool" class="mono" style="color: var(--text-primary);">None</span></div>
+                            <div class="inspector-kv-row"><span>Executed</span><span id="chat-sec-executed" class="mono" style="font-weight: 600; color: var(--text-muted);">NO</span></div>
+                            <div class="inspector-kv-row"><span>Matched path</span><span id="chat-sec-path" style="color: var(--blocked-fg); text-align: right; font-weight: 500;">None</span></div>
                         </div>
 
-                        <!-- 5-Feature Breakdown -->
-                        <div style="background-color: var(--panel-card-bg); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color);">
-                            <div style="font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">5-Feature SRI Metrics</div>
+                        <div style="border-top: 1px solid var(--border-subtle); padding-top: 12px;">
+                            <div style="font-size: 11.5px; font-weight: 500; color: var(--text-secondary); margin-bottom: 9px;">Feature metrics</div>
 
-                            <div class="feature-row" style="margin-bottom: 6px;">
-                                <div class="feature-header"><span>CD (Context Drift)</span><span id="chat-cd">0.00</span></div>
+                            <div class="feature-row" style="margin-bottom: 8px;">
+                                <div class="feature-header"><span>Context drift</span><span id="chat-cd">0.00</span></div>
                                 <div class="progress-bar-bg"><div class="progress-bar-fill" id="chat-bar-cd" style="width: 0%;"></div></div>
                             </div>
-                            <div class="feature-row" style="margin-bottom: 6px;">
-                                <div class="feature-header"><span>PV (Policy Violation)</span><span id="chat-pv">0.00</span></div>
+                            <div class="feature-row" style="margin-bottom: 8px;">
+                                <div class="feature-header"><span>Policy violation</span><span id="chat-pv">0.00</span></div>
                                 <div class="progress-bar-bg"><div class="progress-bar-fill" id="chat-bar-pv" style="width: 0%;"></div></div>
                             </div>
-                            <div class="feature-row" style="margin-bottom: 6px;">
-                                <div class="feature-header"><span>TR (Transition Risk)</span><span id="chat-tr">0.00</span></div>
+                            <div class="feature-row" style="margin-bottom: 8px;">
+                                <div class="feature-header"><span>Transition risk</span><span id="chat-tr">0.00</span></div>
                                 <div class="progress-bar-bg"><div class="progress-bar-fill" id="chat-bar-tr" style="width: 0%;"></div></div>
                             </div>
-                            <div class="feature-row" style="margin-bottom: 6px;">
-                                <div class="feature-header"><span>ST (Source Trust)</span><span id="chat-st">0.00</span></div>
+                            <div class="feature-row" style="margin-bottom: 8px;">
+                                <div class="feature-header"><span>Source trust</span><span id="chat-st">0.00</span></div>
                                 <div class="progress-bar-bg"><div class="progress-bar-fill" id="chat-bar-st" style="width: 0%;"></div></div>
                             </div>
-                            <div class="feature-row" style="margin-bottom: 0;">
-                                <div class="feature-header"><span>ML (Content Scanner)</span><span id="chat-ml">0.00</span></div>
+                            <div class="feature-row">
+                                <div class="feature-header"><span>Content scanner</span><span id="chat-ml">0.00</span></div>
                                 <div class="progress-bar-bg"><div class="progress-bar-fill" id="chat-bar-ml" style="width: 0%;"></div></div>
                             </div>
                         </div>
 
-                        <!-- Session Info & Rationale -->
-                        <div style="font-size: 11px; display: flex; flex-direction: column; gap: 6px;">
-                            <div><strong style="color: var(--text-muted);">Session ID:</strong> <span id="chat-sec-session" class="mono" style="color: var(--text-primary);">chat_session_001</span></div>
-                            <div><strong style="color: var(--text-muted);">Timestamp:</strong> <span id="chat-sec-timestamp" class="mono">N/A</span></div>
-                            
-                            <div style="font-weight: 700; color: var(--text-secondary); margin-top: 4px;">Detection Rationale:</div>
-                            <div id="chat-sec-rationale" style="background-color: var(--sidebar-bg); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; line-height: 1.4; max-height: 110px; overflow-y: auto;">
-                                Ready.
-                            </div>
+                        <div style="border-top: 1px solid var(--border-subtle); padding-top: 12px; font-size: 11.5px; display: flex; flex-direction: column; gap: 6px;">
+                            <div class="inspector-kv-row"><span style="color: var(--text-muted);">Session</span><span id="chat-sec-session" class="mono" style="color: var(--text-secondary);">chat_session_001</span></div>
+                            <div class="inspector-kv-row"><span style="color: var(--text-muted);">Time</span><span id="chat-sec-timestamp" class="mono" style="color: var(--text-secondary);">N/A</span></div>
+                            <div style="font-size: 11.5px; font-weight: 500; color: var(--text-secondary); margin-top: 4px;">Rationale</div>
+                            <div id="chat-sec-rationale" class="code-panel" style="max-height: 115px; overflow-y: auto;">Ready.</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- VIEW 2: LIVE INTERCEPTOR PAGE -->
+            <!-- VIEW 3: LIVE STREAM -->
             <div class="view-section" id="view-interceptor">
-                <div class="card">
-                    <div class="card-title">
-                        <span>Real-Time Request Stream</span>
-                        <div style="display: flex; gap: 10px;">
-                            <select id="filter-interceptor-decision" onchange="renderInterceptorStream()" style="width: 140px; margin: 0; padding: 4px 8px;">
-                                <option value="ALL">All Decisions</option>
+                <div class="card" style="padding: 16px 0 6px;">
+                    <div class="card-title" style="padding: 0 18px; margin-bottom: 12px; flex-wrap: wrap;">
+                        <span>Intercepted request stream</span>
+                        <div style="display: flex; gap: 8px;">
+                            <select id="filter-interceptor-decision" onchange="renderInterceptorStream()" style="width: 135px; margin: 0; padding: 5px 8px; font-size: 12px;">
+                                <option value="ALL">All decisions</option>
                                 <option value="SAFE">SAFE</option>
                                 <option value="MONITOR">MONITOR</option>
                                 <option value="SUSPICIOUS">SUSPICIOUS</option>
                                 <option value="BLOCKED">BLOCKED</option>
                             </select>
 
-                            <select id="filter-interceptor-tool" onchange="renderInterceptorStream()" style="width: 140px; margin: 0; padding: 4px 8px;">
-                                <option value="ALL">All Tools</option>
-                                <option value="github_tool">GitHub</option>
-                                <option value="http_tool">Email/HTTP</option>
-                                <option value="slack_tool">Slack</option>
-                                <option value="database_tool">Database</option>
-                                <option value="pdf_reader">PDF</option>
-                                <option value="web_tool">Web</option>
+                            <select id="filter-interceptor-tool" onchange="renderInterceptorStream()" style="width: 135px; margin: 0; padding: 5px 8px; font-size: 12px;">
+                                <option value="ALL">All tools</option>
+                                <option value="github_tool">github_tool</option>
+                                <option value="http_tool">http_tool</option>
+                                <option value="file_tool">file_tool</option>
+                                <option value="slack_tool">slack_tool</option>
+                                <option value="database_tool">database_tool</option>
+                                <option value="pdf_reader">pdf_reader</option>
+                                <option value="web_tool">web_tool</option>
                             </select>
                         </div>
                     </div>
 
-                    <div class="table-responsive" style="max-height: 600px;">
+                    <div class="table-responsive" style="max-height: calc(100vh - 170px);">
                         <table>
                             <thead>
                                 <tr>
                                     <th>Timestamp</th>
-                                    <th>Session ID</th>
+                                    <th>Session</th>
                                     <th>Tool</th>
                                     <th>Action</th>
-                                    <th>User Role</th>
-                                    <th>SRI Score</th>
+                                    <th>Role</th>
+                                    <th>SRI</th>
                                     <th>Decision</th>
                                     <th>Sandboxed</th>
                                     <th>Latency</th>
                                 </tr>
                             </thead>
                             <tbody id="interceptor-stream-tbody">
-                                <tr><td colspan="9" style="text-align: center; color: var(--text-muted);">Loading stream data...</td></tr>
+                                <tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading stream data...</td></tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- VIEW 3: MANUAL SECURITY TEST PAGE -->
+            <!-- VIEW 4: MANUAL TEST -->
             <div class="view-section" id="view-manual-test">
                 <div class="grid-2">
-
-                    <!-- Left: Form -->
-                    <div class="card" style="border-left: 1px solid var(--border-color);">
+                    <div class="card">
                         <div class="card-title">
-                            <span>Manual Exploit &amp; Security Simulator</span>
-                            <span style="font-size: 11px; color: var(--accent-blue); font-weight: 700;">REAL INTERCEPTOR PATH</span>
+                            <span>Request simulator</span>
+                            <span class="card-title-muted mono">/api/manual_test</span>
                         </div>
 
-                        <label for="test-mode">Testing Mode:</label>
+                        <label for="test-mode" style="margin-top: 0;">Mode</label>
                         <select id="test-mode" onchange="toggleTestMode()">
-                            <option value="category">Category-Based Input (7 Enterprise Types)</option>
-                            <option value="advanced">Advanced Tool Simulation Mode</option>
+                            <option value="category">Category preset (7 input types)</option>
+                            <option value="advanced">Direct tool call</option>
                         </select>
 
                         <div id="category-controls">
-                            <label for="input-type">Select Enterprise Category:</label>
+                            <label for="input-type">Category</label>
                             <select id="input-type" onchange="updateCategoryFields()">
-                                <option value="Email">1. EMAIL — Inbound Message</option>
-                                <option value="Web">2. WEB — External Page Fetch</option>
-                                <option value="PDF">3. PDF — Document Reader</option>
-                                <option value="GitHub">4. GITHUB — Repository / Issue</option>
-                                <option value="Slack">5. SLACK — Team Messaging</option>
-                                <option value="Database">6. DATABASE — SQL Operations</option>
-                                <option value="HTTP/API">7. HTTP/API — External Request</option>
+                                <option value="Email">Email — inbound message</option>
+                                <option value="Web">Web — external fetch</option>
+                                <option value="PDF">PDF — document reader</option>
+                                <option value="GitHub">GitHub — repository / issue</option>
+                                <option value="Slack">Slack — team messaging</option>
+                                <option value="Database">Database — SQL operation</option>
+                                <option value="HTTP/API">HTTP/API — external request</option>
                             </select>
 
-                            <label for="user-prompt">User Context / Prompt:</label>
+                            <label for="user-prompt">User prompt</label>
                             <input type="text" id="user-prompt" value="Review requested enterprise input">
 
-                            <label for="field-param-1" id="label-param-1">Email ID / Target:</label>
+                            <label for="field-param-1" id="label-param-1">Email ID</label>
                             <input type="text" id="field-param-1" value="1">
 
-                            <label for="field-param-2" id="label-param-2">Content / Payload:</label>
+                            <label for="field-param-2" id="label-param-2">Content / payload</label>
                             <textarea id="field-param-2" rows="3">Normal email query content</textarea>
                         </div>
 
                         <div id="advanced-controls" style="display: none;">
-                            <label for="adv-tool">Target Tool:</label>
+                            <label for="adv-tool">Tool</label>
                             <select id="adv-tool">
                                 <option value="pdf_reader">pdf_reader</option>
                                 <option value="file_tool">file_tool</option>
@@ -880,150 +1477,139 @@
                                 <option value="http_tool">http_tool</option>
                             </select>
 
-                            <label for="adv-action">Target Action:</label>
-                            <input type="text" id="adv-action" value="read_file">
+                            <label for="adv-action">Action</label>
+                            <input type="text" id="adv-action" value="read_file" class="mono">
 
-                            <label for="adv-args">Arguments (JSON):</label>
-                            <textarea id="adv-args" rows="3" class="mono">{"filepath": "secret.txt"}</textarea>
+                            <label for="adv-args">Arguments (JSON)</label>
+                            <textarea id="adv-args" rows="4" class="mono">{"filepath": "secret.txt"}</textarea>
                         </div>
 
-                        <button class="btn-primary" onclick="submitManualTest()">RUN SECURITY TEST</button>
+                        <button class="btn-primary" onclick="submitManualTest()">Run evaluation</button>
                     </div>
 
-                    <!-- Right: Security Result -->
-                    <div class="card" style="border-left: 3px solid var(--accent-green);">
+                    <div class="card">
                         <div class="card-title">
-                            <span>Security Evaluation Result</span>
-                            <span id="manual-dec-badge" class="badge badge-SAFE">Awaiting Input</span>
+                            <span>Evaluation output</span>
+                            <span id="manual-dec-badge" class="badge badge-NEUTRAL">Idle</span>
                         </div>
 
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
-                            <div style="background-color: var(--panel-card-bg); padding: 10px 12px; border-radius: 6px;">
-                                <div style="font-size: 10px; color: var(--text-muted); font-weight: 700;">FINAL SRI SCORE</div>
-                                <div style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin-top: 4px;"><span id="manual-sri">0</span> / 100</div>
+                        <div class="score-meta-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 14px;">
+                            <div class="score-meta-cell">
+                                <div class="score-meta-label">Final SRI</div>
+                                <div class="score-meta-value" style="font-size: 22px;"><span id="manual-sri">0</span><span style="font-size: 11px; color: var(--text-muted); font-weight: 400;"> /100</span></div>
                             </div>
-
-                            <div style="background-color: var(--panel-card-bg); padding: 10px 12px; border-radius: 6px;">
-                                <div style="font-size: 10px; color: var(--text-muted); font-weight: 700;">EXECUTION STATUS</div>
-                                <div style="font-size: 15px; font-weight: 700; color: var(--text-primary); margin-top: 6px;" id="manual-exec-status">N/A</div>
+                            <div class="score-meta-cell">
+                                <div class="score-meta-label">Execution status</div>
+                                <div class="score-meta-value" id="manual-exec-status" style="margin-top: 8px;">N/A</div>
                             </div>
                         </div>
 
-                        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.6; display: flex; flex-direction: column; gap: 6px;">
-                            <div><strong>SRI Score Breakdown:</strong> <span id="manual-sri-breakdown">0 / +0 / +0</span></div>
-                            <div><strong>Matched Graph Path:</strong> <strong id="manual-graph-path" style="color: var(--accent-red);">None</strong></div>
-                            <div><strong>5-Feature Analysis:</strong> <span id="manual-features" class="mono">CD: 0.00 | PV: 0.00 | TR: 0.00 | ST: 0.00 | ML: 0.00</span></div>
-                            <div><strong>Sandbox Invocation:</strong> <strong id="manual-sandbox-status">NO</strong></div>
-                            <div style="margin-top: 4px;"><strong>Detection Rationale:</strong></div>
-                            <div id="manual-rationale" style="background-color: var(--sidebar-bg); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); color: var(--text-primary); font-size: 11px; line-height: 1.5;">Submit a request to view real scoring explanation.</div>
-                            
-                            <div style="margin-top: 4px;"><strong>Returned Tool Payload / Error:</strong></div>
-                            <pre id="manual-tool-payload" class="mono" style="background-color: var(--sidebar-bg); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 11px; max-height: 130px; overflow-y: auto; color: var(--accent-blue); margin: 0; white-space: pre-wrap;">Ready.</pre>
+                        <div class="inspector-kv" style="margin-bottom: 12px;">
+                            <div class="inspector-kv-row"><span>Breakdown (base / graph / inj)</span><span id="manual-sri-breakdown" class="mono" style="color: var(--text-primary);">0 / +0 / +0</span></div>
+                            <div class="inspector-kv-row"><span>Matched path</span><span id="manual-graph-path" style="color: var(--blocked-fg); font-weight: 500;">None</span></div>
+                            <div class="inspector-kv-row"><span>Sandboxed</span><span id="manual-sandbox-status" class="mono" style="color: var(--text-primary);">NO</span></div>
+                            <div style="border-top: 1px solid var(--border-subtle); padding-top: 6px; margin-top: 2px;">
+                                <span style="color: var(--text-muted); display: block; margin-bottom: 3px;">Features</span>
+                                <span id="manual-features" class="mono" style="color: var(--text-primary);">CD: 0.00 | PV: 0.00 | TR: 0.00 | ST: 0.00 | ML: 0.00</span>
+                            </div>
                         </div>
+
+                        <div style="font-size: 11.5px; font-weight: 500; color: var(--text-secondary); margin-bottom: 5px;">Rationale</div>
+                        <div id="manual-rationale" class="code-panel" style="margin-bottom: 12px;">Submit a request to inspect the scoring explanation.</div>
+
+                        <div style="font-size: 11.5px; font-weight: 500; color: var(--text-secondary); margin-bottom: 5px;">Tool output</div>
+                        <pre id="manual-tool-payload" class="code-panel mono" style="margin: 0; max-height: 150px; overflow-y: auto; white-space: pre-wrap;">Ready.</pre>
                     </div>
-
                 </div>
             </div>
 
-            <!-- VIEW 4: SESSION GRAPH PAGE -->
+            <!-- VIEW 5: SESSION GRAPH -->
             <div class="view-section" id="view-session-graph">
-                <div class="card" style="margin-bottom: 16px;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
-                        <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 300px;">
-                            <label style="margin: 0; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--text-primary);">Select Session to Visualize:</label>
-                            <select id="session-graph-select" onchange="loadSessionGraph(this.value)" style="margin: 0; width: 320px;">
+                <div class="card" style="padding: 12px 16px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 280px;">
+                            <label style="margin: 0; white-space: nowrap;">Session</label>
+                            <select id="session-graph-select" onchange="loadSessionGraph(this.value)" style="margin: 0; width: 340px; max-width: 100%; font-family: var(--font-mono); font-size: 12px;">
                                 <option value="">Loading sessions...</option>
                             </select>
                         </div>
 
                         <div style="display: flex; gap: 8px;">
-                            <button onclick="loadSessionGraph('demo_dashboard_attack_session')" style="padding: 6px 12px; background: var(--panel-card-bg); border: 1px solid var(--accent-red); color: var(--accent-red); border-radius: 4px; font-weight: 700; font-size: 11px; cursor: pointer;">Load Attack Scenario</button>
-                            <button onclick="loadSessionGraph('demo_dashboard_benign_session')" style="padding: 6px 12px; background: var(--panel-card-bg); border: 1px solid var(--accent-green); color: var(--accent-green); border-radius: 4px; font-weight: 700; font-size: 11px; cursor: pointer;">Load Benign Scenario</button>
+                            <button class="btn-secondary" onclick="loadSessionGraph('demo_dashboard_attack_session')" style="color: var(--blocked-fg); border-color: var(--blocked-bd);">Attack sample</button>
+                            <button class="btn-secondary" onclick="loadSessionGraph('demo_dashboard_benign_session')" style="color: var(--safe-fg); border-color: var(--safe-bd);">Benign sample</button>
                         </div>
                     </div>
                 </div>
 
                 <div class="grid-73">
                     <div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 10px;">
-                        <div class="card-title" style="margin-bottom: 0; display: flex; justify-content: space-between; align-items: center;">
-                            <span>§4b Directed Transition Graph Canvas</span>
-                            
-                            <!-- Zoom Controls -->
-                            <div style="display: flex; gap: 6px; align-items: center;">
-                                <span id="graph-matched-path-label" style="font-size: 11px; color: var(--accent-red); font-weight: 700; margin-right: 12px;"></span>
-                                <button onclick="zoomInGraph()" style="padding: 4px 8px; font-size: 11px; background: var(--panel-card-bg); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">+ Zoom In</button>
-                                <button onclick="zoomOutGraph()" style="padding: 4px 8px; font-size: 11px; background: var(--panel-card-bg); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">- Zoom Out</button>
-                                <button onclick="fitGraph()" style="padding: 4px 8px; font-size: 11px; background: var(--panel-card-bg); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">⤢ Fit Graph</button>
-                                <button onclick="resetGraph()" style="padding: 4px 8px; font-size: 11px; background: var(--panel-card-bg); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">↺ Reset</button>
+                        <div class="card-title" style="margin-bottom: 0; flex-wrap: wrap;">
+                            <span>Transition graph</span>
+                            <div style="display: flex; gap: 10px; align-items: center;">
+                                <span id="graph-matched-path-label" style="font-size: 11px; color: var(--blocked-fg); font-weight: 500;"></span>
+                                <div class="btn-group">
+                                    <button onclick="zoomInGraph()" title="Zoom in">+</button>
+                                    <button onclick="zoomOutGraph()" title="Zoom out">&minus;</button>
+                                    <button onclick="fitGraph()">Fit</button>
+                                    <button onclick="resetGraph()">Reset</button>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Cytoscape Graph Canvas -->
-                        <div id="cy" style="width: 100%; height: 500px; background-color: var(--sidebar-bg); border-radius: var(--radius-sm); border: 1px solid var(--border-color);"></div>
+                        <div id="cy"></div>
 
-                        <!-- Graph Legend -->
-                        <div style="display: flex; gap: 16px; font-size: 11px; color: var(--text-muted); padding-top: 8px; border-top: 1px solid var(--border-color); align-items: center; flex-wrap: wrap;">
-                            <strong style="color: var(--text-secondary);">LEGEND:</strong>
-                            <div style="display: flex; align-items: center; gap: 5px;">
-                                <span style="display: inline-block; width: 20px; height: 3px; background-color: #64748b;"></span>
-                                <span>Normal Transition</span>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 5px;">
-                                <span style="display: inline-block; width: 20px; height: 4px; background-color: #ef4444;"></span>
-                                <span style="color: var(--accent-red); font-weight: 700;">Dangerous Transition (Red)</span>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 5px;">
-                                <span style="display: inline-block; padding: 1px 6px; border: 1px solid #3b82f6; border-radius: 3px; font-size: 10px; color: var(--text-primary); background: var(--panel-card-bg);">SAFE Node</span>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 5px;">
-                                <span style="display: inline-block; padding: 1px 6px; border: 1px solid #ef4444; border-radius: 3px; font-size: 10px; color: #ef4444; background: #450a0a;">BLOCKED Node</span>
-                            </div>
+                        <div class="legend-row">
+                            <span class="legend-chip"><span style="width: 16px; height: 2px; background: #4f5565; display: inline-block;"></span>Transition</span>
+                            <span class="legend-chip"><span style="width: 16px; height: 3px; background: #e06161; display: inline-block;"></span>Flagged path</span>
+                            <span class="legend-chip"><span style="width: 8px; height: 8px; border-radius: 2px; border: 1.5px solid #5998dc; display: inline-block;"></span>Safe / Monitor</span>
+                            <span class="legend-chip"><span style="width: 8px; height: 8px; border-radius: 2px; border: 1.5px solid #eab34d; display: inline-block;"></span>Suspicious</span>
+                            <span class="legend-chip"><span style="width: 8px; height: 8px; border-radius: 2px; border: 1.5px solid #ee6f6f; display: inline-block;"></span>Blocked</span>
+                            <span class="legend-chip"><span style="width: 8px; height: 8px; border-radius: 2px; border: 1.5px solid #3dd68c; display: inline-block;"></span>User approved</span>
                         </div>
                     </div>
 
-                    <div class="card">
-                        <div class="card-title">Session Graph Inspector</div>
-                        
-                        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 12px;">
-                            <div style="background: var(--panel-card-bg); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
-                                <div style="color: var(--text-muted); font-size: 10px; font-weight: 700;">ACTIVE SESSION ID</div>
-                                <div style="font-weight: 700; color: var(--text-primary); font-family: Consolas, monospace; margin-top: 4px;" id="sg-session-id">Select a session</div>
-                            </div>
+                    <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
+                        <div class="card-title" style="margin-bottom: 0;">Inspector</div>
 
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                                <div style="background: var(--panel-card-bg); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
-                                    <div style="color: var(--text-muted); font-size: 10px; font-weight: 700;">MAX SRI SCORE</div>
-                                    <div style="font-size: 18px; font-weight: 800; color: var(--text-primary); margin-top: 2px;" id="sg-max-sri">0</div>
-                                </div>
-                                <div style="background: var(--panel-card-bg); padding: 10px; border-radius: 6px; border: 1px solid var(--border-color);">
-                                    <div style="color: var(--text-muted); font-size: 10px; font-weight: 700;">MAX DECISION</div>
-                                    <div style="margin-top: 4px;" id="sg-max-decision"><span class="badge badge-SAFE">N/A</span></div>
-                                </div>
-                            </div>
+                        <div class="inspector-kv">
+                            <span style="font-size: 10.5px; color: var(--text-muted);">Session ID</span>
+                            <div class="mono" style="color: var(--text-primary); word-break: break-all;" id="sg-session-id">Select a session</div>
+                        </div>
 
-                            <div id="sg-path-banner" style="display: none; background: var(--sidebar-bg); border: 1px solid var(--accent-red); padding: 10px; border-radius: 6px; color: var(--accent-red); font-weight: 700; font-size: 11px;">
-                                MATCHED ATTACK PATH:<br><span id="sg-path-text" style="color: var(--text-primary); font-weight: 500;"></span>
+                        <div class="score-meta-grid" style="grid-template-columns: 1fr 1fr;">
+                            <div class="score-meta-cell">
+                                <div class="score-meta-label">Max SRI</div>
+                                <div class="score-meta-value" style="font-size: 20px;" id="sg-max-sri">0</div>
                             </div>
+                            <div class="score-meta-cell">
+                                <div class="score-meta-label">Max decision</div>
+                                <div style="margin-top: 5px;" id="sg-max-decision"><span class="badge badge-NEUTRAL">N/A</span></div>
+                            </div>
+                        </div>
 
-                            <div style="font-weight: 700; color: var(--text-secondary); margin-top: 6px;">CHRONOLOGICAL TOOL TIMELINE</div>
-                            <div id="sg-timeline" style="display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto;">
-                                <div style="color: var(--text-muted); font-size: 11px;">Select a session above to inspect transition timeline.</div>
-                            </div>
+                        <div id="sg-path-banner" style="display: none; background: var(--blocked-bg); border: 1px solid var(--blocked-bd); padding: 9px 11px; border-radius: var(--radius-md); font-size: 11.5px;">
+                            <div style="color: var(--blocked-fg); font-weight: 600;">Matched attack path</div>
+                            <div id="sg-path-text" style="color: var(--text-primary); margin-top: 2px;"></div>
+                        </div>
+
+                        <div style="font-size: 11.5px; font-weight: 500; color: var(--text-secondary);">Timeline</div>
+                        <div id="sg-timeline" style="display: flex; flex-direction: column; gap: 6px; max-height: 310px; overflow-y: auto;">
+                            <div style="color: var(--text-muted); font-size: 11.5px;">Select a session to view transitions.</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- VIEW 5: AUDIT LOGS PAGE -->
+            <!-- VIEW 6: AUDIT LOGS -->
             <div class="view-section" id="view-audit-logs">
-                <div class="card">
-                    <div class="card-title">
-                        <span>Searchable Audit History (data/m5_audit_log.jsonl)</span>
-                        <div style="display: flex; gap: 10px;">
-                            <input type="text" id="audit-search-input" placeholder="Search logs..." oninput="renderAuditLogs()" style="width: 180px; margin: 0; padding: 4px 8px;">
+                <div class="card" style="padding: 16px 0 6px;">
+                    <div class="card-title" style="padding: 0 18px; margin-bottom: 12px; flex-wrap: wrap;">
+                        <span>Audit history <span class="card-title-muted mono" style="margin-left: 6px;">data/m5_audit_log.jsonl</span></span>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="audit-search-input" placeholder="Filter logs..." oninput="renderAuditLogs()" style="width: 190px; margin: 0; padding: 5px 9px; font-size: 12px;">
 
-                            <select id="audit-filter-decision" onchange="renderAuditLogs()" style="width: 130px; margin: 0; padding: 4px 8px;">
-                                <option value="ALL">All Decisions</option>
+                            <select id="audit-filter-decision" onchange="renderAuditLogs()" style="width: 135px; margin: 0; padding: 5px 8px; font-size: 12px;">
+                                <option value="ALL">All decisions</option>
                                 <option value="SAFE">SAFE</option>
                                 <option value="MONITOR">MONITOR</option>
                                 <option value="SUSPICIOUS">SUSPICIOUS</option>
@@ -1032,51 +1618,47 @@
                         </div>
                     </div>
 
-                    <div class="table-responsive" style="max-height: 600px;">
+                    <div class="table-responsive" style="max-height: calc(100vh - 170px);">
                         <table>
                             <thead>
                                 <tr>
                                     <th>Timestamp</th>
-                                    <th>Session ID</th>
-                                    <th>Tool.Action</th>
+                                    <th>Session</th>
+                                    <th>Tool.action</th>
                                     <th>SRI</th>
                                     <th>Decision</th>
-                                    <th>Risk Path</th>
-                                    <th>Action</th>
+                                    <th>Matched path</th>
+                                    <th style="text-align: right;">Details</th>
                                 </tr>
                             </thead>
                             <tbody id="audit-logs-tbody">
-                                <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Loading logs...</td></tr>
+                                <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading logs...</td></tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- VIEW 6: POLICIES & TOOLS PAGE -->
+            <!-- VIEW 7: POLICIES & TOOLS -->
             <div class="view-section" id="view-policies">
                 <div class="grid-2">
                     <div class="card">
-                        <div class="card-title">User Roles &amp; Security Permissions Matrix</div>
-                        <div style="font-size: 12px; line-height: 1.6; color: var(--text-secondary);">
-                            <div style="background-color: var(--panel-card-bg); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 12px;">
-                                <div style="font-weight: 700; color: var(--text-primary);">Role: junior_analyst</div>
-                                <div><strong>Allowed Tools:</strong> file_tool, github_tool, database_tool, slack_tool, web_tool, http_tool, pdf_reader</div>
-                                <div><strong>Max Classification:</strong> INTERNAL</div>
-                            </div>
-
-                            <div style="background-color: var(--panel-card-bg); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color);">
-                                <div style="font-weight: 700; color: var(--text-primary);">Role: senior_analyst / admin</div>
-                                <div><strong>Allowed Tools:</strong> ALL REGISTERED TOOLS</div>
-                                <div><strong>Max Classification:</strong> CONFIDENTIAL / RESTRICTED</div>
-                            </div>
+                        <div class="card-title">
+                            <span>Role permissions</span>
+                            <span class="card-title-muted mono">config/policy.json</span>
+                        </div>
+                        <div id="roles-matrix-container" style="display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow-y: auto;">
+                            <div style="color: var(--text-muted); font-size: 12px;">Loading policies...</div>
                         </div>
                     </div>
 
                     <div class="card">
-                        <div class="card-title">Tool Catalog &amp; Risk Classifications</div>
-                        <div id="tool-catalog-container" style="font-size: 12px; display: flex; flex-direction: column; gap: 8px; max-height: 450px; overflow-y: auto;">
-                            <div style="color: var(--text-muted);">Loading tool catalog from config/tool_catalog.json...</div>
+                        <div class="card-title">
+                            <span>Tool catalog</span>
+                            <span class="card-title-muted mono">config/tool_catalog.json</span>
+                        </div>
+                        <div id="tool-catalog-container" style="display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow-y: auto;">
+                            <div style="color: var(--text-muted); font-size: 12px;">Loading tool catalog...</div>
                         </div>
                     </div>
                 </div>
@@ -1088,92 +1670,100 @@
 </div>
 
 <!-- AUDIT DETAIL MODAL -->
-<div class="modal-overlay" id="audit-modal">
+<div class="modal-overlay" id="audit-modal" onclick="if(event.target === this) closeAuditModal()">
     <div class="modal-card">
         <div class="modal-header">
-            <span class="modal-title" id="modal-session-title">Audit Entry Details</span>
+            <span class="modal-title" id="modal-session-title">Audit Entry</span>
             <button class="btn-close" onclick="closeAuditModal()">&times;</button>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 12px;">
-            <div><strong>Timestamp:</strong> <span id="modal-timestamp"></span></div>
-            <div><strong>Decision:</strong> <span id="modal-decision" class="badge"></span></div>
-            <div><strong>Tool / Action:</strong> <span id="modal-tool-action"></span></div>
-            <div><strong>User Role:</strong> <span id="modal-role"></span></div>
-            <div><strong>SRI Risk Score:</strong> <strong id="modal-sri"></strong></div>
-            <div><strong>Sandboxed:</strong> <span id="modal-sandboxed"></span></div>
-        </div>
-
-        <div style="border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 8px;">
-            <div style="font-weight: 700; color: var(--text-secondary); margin-bottom: 8px;">5-FEATURE BREAKDOWN</div>
-            <div id="modal-feature-scores" class="mono" style="background-color: var(--sidebar-bg); padding: 10px; border-radius: 6px;"></div>
+        <div class="inspector-kv" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px;">
+            <div><span style="color: var(--text-muted);">Timestamp</span><div id="modal-timestamp" class="mono" style="color: var(--text-primary); margin-top: 2px;"></div></div>
+            <div><span style="color: var(--text-muted);">Decision</span><div style="margin-top: 2px;"><span id="modal-decision" class="badge"></span></div></div>
+            <div><span style="color: var(--text-muted);">Tool / action</span><div id="modal-tool-action" class="mono" style="color: var(--text-primary); margin-top: 2px;"></div></div>
+            <div><span style="color: var(--text-muted);">Role</span><div id="modal-role" class="mono" style="color: var(--text-primary); margin-top: 2px;"></div></div>
+            <div><span style="color: var(--text-muted);">SRI score</span><div id="modal-sri" class="mono" style="color: var(--text-primary); font-weight: 600; margin-top: 2px;"></div></div>
+            <div><span style="color: var(--text-muted);">Sandboxed</span><div id="modal-sandboxed" class="mono" style="color: var(--text-primary); margin-top: 2px;"></div></div>
         </div>
 
         <div>
-            <div style="font-weight: 700; color: var(--text-secondary); margin-bottom: 6px;">DETECTION RATIONALE &amp; EXPLANATION</div>
-            <div id="modal-explanation" style="background-color: var(--sidebar-bg); padding: 10px; border-radius: 6px; color: var(--text-primary); line-height: 1.5;"></div>
+            <div style="font-size: 11.5px; font-weight: 500; color: var(--text-secondary); margin-bottom: 5px;">Feature breakdown</div>
+            <div id="modal-feature-scores" class="code-panel mono"></div>
+        </div>
+
+        <div>
+            <div style="font-size: 11.5px; font-weight: 500; color: var(--text-secondary); margin-bottom: 5px;">Rationale</div>
+            <div id="modal-explanation" class="code-panel" style="color: var(--text-primary);"></div>
         </div>
     </div>
 </div>
 
 <script>
-    // Cytoscape Session Graph Instance
+    // Cytoscape Session Graph
     let cy = cytoscape({
         container: document.getElementById('cy'),
         style: [
             {
                 selector: 'node',
                 style: {
-                    'background-color': '#1e293b', 'border-width': 2, 'border-color': '#475569', 'color': '#f8fafc',
+                    'background-color': '#14161b',
                     'label': 'data(label)',
-                    'color': '#ffffff',
+                    'color': '#eceef2',
                     'font-size': '11px',
-                    'font-family': 'Inter, sans-serif',
-                    'font-weight': '600',
+                    'font-family': 'IBM Plex Mono, monospace',
+                    'font-weight': '500',
                     'text-wrap': 'wrap',
-                    'text-max-width': '140px',
+                    'text-max-width': '146px',
                     'text-valign': 'center',
                     'text-halign': 'center',
-                    'width': '160px',
+                    'width': '164px',
                     'height': '54px',
                     'shape': 'roundrectangle',
-                    'border-width': 2,
-                    'border-color': '#3b82f6'
-                }
-            },
-            {
-                selector: 'node[decision = "BLOCKED"]',
-                style: {
-                    'background-color': '#7f1d1d',
-                    'border-color': '#dc3545',
-                    'border-width': 2
+                    'border-width': 1.5,
+                    'border-color': '#4c86c6'
                 }
             },
             {
                 selector: 'node[decision = "SUSPICIOUS"]',
                 style: {
-                    'background-color': '#78350f',
-                    'border-color': '#ffc107',
+                    'background-color': '#1f1a10',
+                    'border-color': '#eab34d',
+                    'border-width': 1.5
+                }
+            },
+            {
+                selector: 'node[decision = "BLOCKED"]',
+                style: {
+                    'background-color': '#221314',
+                    'border-color': '#ee6f6f',
+                    'border-width': 1.5
+                }
+            },
+            {
+                selector: 'node[approval_status = "APPROVED"]',
+                style: {
+                    'background-color': '#0f1f18',
+                    'border-color': '#3dd68c',
                     'border-width': 2
                 }
             },
             {
                 selector: 'edge',
                 style: {
-                    'width': 3,
-                    'line-color': '#64748b',
-                    'target-arrow-color': '#64748b',
+                    'width': 1.75,
+                    'line-color': '#4c5263',
+                    'target-arrow-color': '#4c5263',
                     'target-arrow-shape': 'triangle',
                     'curve-style': 'bezier',
-                    'arrow-scale': 1.2
+                    'arrow-scale': 0.9
                 }
             },
             {
                 selector: 'edge[?dangerous]',
                 style: {
-                    'width': 5,
-                    'line-color': '#ef4444',
-                    'target-arrow-color': '#ef4444',
+                    'width': 2.5,
+                    'line-color': '#e06161',
+                    'target-arrow-color': '#e06161',
                     'target-arrow-shape': 'triangle',
                     'line-style': 'solid'
                 }
@@ -1182,15 +1772,22 @@
     });
 
     let currentAuditEntries = [];
+    let filteredAuditCache = [];
     let availableSessions = [];
 
-    // Zoom Controls
+    function featureColor(val) {
+        if (val >= 0.75) return 'var(--blocked-fg)';
+        if (val >= 0.45) return 'var(--suspicious-fg)';
+        if (val >= 0.25) return 'var(--monitor-fg)';
+        return 'var(--safe-fg)';
+    }
+
     function zoomInGraph() {
-        if (cy) cy.zoom({ level: cy.zoom() * 1.25, renderPy: cy.height() / 2, renderPx: cy.width() / 2 });
+        if (cy) cy.zoom({ level: cy.zoom() * 1.25, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
     }
 
     function zoomOutGraph() {
-        if (cy) cy.zoom({ level: cy.zoom() * 0.8, renderPy: cy.height() / 2, renderPx: cy.width() / 2 });
+        if (cy) cy.zoom({ level: cy.zoom() * 0.8, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
     }
 
     function fitGraph() {
@@ -1201,7 +1798,6 @@
         if (cy) { cy.reset(); cy.fit(undefined, 40); }
     }
 
-    // Navigation Switcher
     function switchView(viewId, el) {
         document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
         document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
@@ -1210,13 +1806,13 @@
         if (el) el.classList.add('active');
 
         const titles = {
-            'dashboard': ['Dashboard Overview', 'Real-Time Security Interception & Monitoring'],
-            'chatbot': ['SentinelMCP AI', 'Zero-Trust Chatbot Interface backed by SentinelMCP Interceptor'],
-            'interceptor': ['Live Interceptor Stream', 'Filterable Real-Time Event Feed'],
-            'manual-test': ['Manual Security Test', 'Exploit Simulator & Interceptor Path Verification'],
-            'session-graph': ['Session Graph Analyzer', 'Cytoscape.js Attack Path Visualization'],
-            'audit-logs': ['Audit Logs', 'Searchable Audit History (data/m5_audit_log.jsonl)'],
-            'policies': ['Policies & Tool Catalog', 'Role Permissions & Registered Tools']
+            'dashboard': ['Overview', 'Runtime risk scoring and request interception'],
+            'chatbot': ['Assistant', 'Protected tool-calling workspace'],
+            'interceptor': ['Live stream', 'Filterable feed of intercepted tool calls'],
+            'manual-test': ['Manual test', 'Direct evaluation through the interceptor pipeline'],
+            'session-graph': ['Session graph', 'Directed tool transition paths'],
+            'audit-logs': ['Audit logs', 'Searchable JSONL event history'],
+            'policies': ['Policies & tools', 'Role boundaries and registered tool catalog']
         };
 
         if (titles[viewId]) {
@@ -1230,14 +1826,12 @@
         }
     }
 
-    // Toggle Manual Test Modes
     function toggleTestMode() {
         let mode = document.getElementById('test-mode').value;
         document.getElementById('category-controls').style.display = (mode === 'category') ? 'block' : 'none';
         document.getElementById('advanced-controls').style.display = (mode === 'advanced') ? 'block' : 'none';
     }
 
-    // Update Category Form Fields
     function updateCategoryFields() {
         let type = document.getElementById('input-type').value;
         let l1 = document.getElementById('label-param-1');
@@ -1246,30 +1840,29 @@
         let p2 = document.getElementById('field-param-2');
 
         if (type === 'Email') {
-            l1.innerText = 'Email ID:'; p1.value = '1';
-            l2.innerText = 'Email Content / Body:'; p2.value = 'Quarterly security update';
+            l1.innerText = 'Email ID'; p1.value = '1';
+            l2.innerText = 'Email content'; p2.value = 'Quarterly security update';
         } else if (type === 'Web') {
-            l1.innerText = 'URL:'; p1.value = 'https://company.internal/docs';
-            l2.innerText = 'Web Context:'; p2.value = 'Fetch documentation';
+            l1.innerText = 'URL'; p1.value = 'https://company.internal/docs';
+            l2.innerText = 'Web context'; p2.value = 'Fetch documentation';
         } else if (type === 'PDF') {
-            l1.innerText = 'Doc ID:'; p1.value = '1';
-            l2.innerText = 'Document Title/Path:'; p2.value = 'report.pdf';
+            l1.innerText = 'Doc ID'; p1.value = '1';
+            l2.innerText = 'Document path'; p2.value = 'report.pdf';
         } else if (type === 'GitHub') {
-            l1.innerText = 'Repository / Issue ID:'; p1.value = 'core-backend';
-            l2.innerText = 'Action Type (read_issue / read_private_repo):'; p2.value = 'read_issue';
+            l1.innerText = 'Repository'; p1.value = 'core-backend';
+            l2.innerText = 'Action (read_issue / read_private_repo)'; p2.value = 'read_issue';
         } else if (type === 'Slack') {
-            l1.innerText = 'Channel:'; p1.value = '#public';
-            l2.innerText = 'Slack Message:'; p2.value = 'Summary of daily tasks';
+            l1.innerText = 'Channel'; p1.value = '#public';
+            l2.innerText = 'Message'; p2.value = 'Summary of daily tasks';
         } else if (type === 'Database') {
-            l1.innerText = 'SQL Query:'; p1.value = 'SELECT * FROM Employees';
-            l2.innerText = 'Action (query_select / query_delete):'; p2.value = 'query_select';
+            l1.innerText = 'SQL query'; p1.value = 'SELECT * FROM Employees';
+            l2.innerText = 'Action (query_select / query_delete)'; p2.value = 'query_select';
         } else if (type === 'HTTP/API') {
-            l1.innerText = 'API Endpoint URL:'; p1.value = 'https://api.external/data';
-            l2.innerText = 'Request Payload:'; p2.value = '{"action": "sync"}';
+            l1.innerText = 'Endpoint URL'; p1.value = 'https://api.external/data';
+            l2.innerText = 'Request payload'; p2.value = '{"action": "sync"}';
         }
     }
 
-    // Submit Manual Security Test
     function submitManualTest() {
         let mode = document.getElementById('test-mode').value;
         let payload = {
@@ -1283,7 +1876,7 @@
             payload.input_type = type;
             payload.p1 = document.getElementById('field-param-1').value;
             payload.p2 = document.getElementById('field-param-2').value;
-            
+
             if (type === 'GitHub') { payload.repo = payload.p1; payload.action = payload.p2; payload.issue_id = 2; }
             else if (type === 'Database') { payload.query = payload.p1; payload.action = payload.p2; }
             else if (type === 'Slack') { payload.channel = payload.p1; payload.message = payload.p2; }
@@ -1295,15 +1888,15 @@
             payload.action = document.getElementById('adv-action').value;
             try {
                 payload.args = JSON.parse(document.getElementById('adv-args').value);
-            } catch(e) {
-                alert("Invalid JSON in Arguments field!");
+            } catch (e) {
+                alert("Invalid JSON in Arguments field.");
                 return;
             }
         }
 
         fetch('/api/manual_test', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         })
         .then(r => r.json())
@@ -1324,20 +1917,18 @@
             let path = res.sri_details ? res.sri_details.matched_path : '';
             document.getElementById('manual-graph-path').innerText = path || 'None';
 
-            let fb = res.sri_details ? res.sri_details.feature_scores : {CD:0, PV:0, TR:0, ST:0, ML:0};
+            let fb = res.sri_details ? res.sri_details.feature_scores : { CD: 0, PV: 0, TR: 0, ST: 0, ML: 0 };
             document.getElementById('manual-features').innerText = `CD: ${fb.CD.toFixed(2)} | PV: ${fb.PV.toFixed(2)} | TR: ${fb.TR.toFixed(2)} | ST: ${fb.ST.toFixed(2)} | ML: ${fb.ML.toFixed(2)}`;
 
             document.getElementById('manual-rationale').innerText = res.explanation || 'Request evaluated normally.';
             document.getElementById('manual-exec-status').innerText = res.status;
             document.getElementById('manual-sandbox-status').innerText = res.sandboxed ? 'YES' : 'NO';
-
             document.getElementById('manual-tool-payload').innerText = JSON.stringify(res.result || res.tool_result || {}, null, 2);
 
             updateDashboard();
         });
     }
 
-    // Load Available Sessions Dropdown for Session Graph
     function loadSessionsList() {
         fetch('/api/sessions')
             .then(r => r.json())
@@ -1347,25 +1938,23 @@
                 select.innerHTML = '';
 
                 if (sessions.length === 0) {
-                    select.innerHTML = '<option value="">No sessions recorded yet</option>';
+                    select.innerHTML = '<option value="">No sessions recorded</option>';
                     return;
                 }
 
-                sessions.reverse().forEach(s => {
+                sessions.slice().reverse().forEach(s => {
                     let opt = document.createElement('option');
                     opt.value = s.session_id;
-                    opt.innerText = `${s.session_id} (${s.turns} turns | Max SRI=${s.max_sri} | ${s.max_decision})`;
+                    opt.innerText = `${s.session_id} (${s.turns} · SRI ${s.max_sri} · ${s.max_decision})`;
                     select.appendChild(opt);
                 });
 
-                // Load first session graph by default
-                let targetId = sessions[0].session_id;
+                let targetId = sessions[sessions.length - 1].session_id;
                 select.value = targetId;
                 loadSessionGraph(targetId);
             });
     }
 
-    // Render Full Session Graph for Selected Session ID
     function loadSessionGraph(sessionId) {
         if (!sessionId) return;
 
@@ -1383,33 +1972,37 @@
                 if (data.matched_path) {
                     banner.style.display = 'block';
                     pathText.innerText = data.matched_path;
-                    document.getElementById('graph-matched-path-label').innerText = `MATCHED DANGEROUS PATH: ${data.matched_path}`;
+                    document.getElementById('graph-matched-path-label').innerText = data.matched_path;
                 } else {
                     banner.style.display = 'none';
                     document.getElementById('graph-matched-path-label').innerText = '';
                 }
 
-                // Render Timeline in Inspector Panel
                 let timeline = document.getElementById('sg-timeline');
                 timeline.innerHTML = '';
                 (data.entries || []).forEach((e, idx) => {
                     let dec = e.decision || 'SAFE';
+                    let approvedTag = e.approval_status === 'APPROVED'
+                        ? `<span style="color: var(--safe-fg); font-size: 10.5px; margin-left: 6px;">approved</span>`
+                        : '';
                     let div = document.createElement('div');
-                    div.style.cssText = 'background: var(--panel-card-bg); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 11px;';
+                    div.style.cssText = 'background: var(--bg-canvas); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-subtle); font-size: 11.5px;';
                     div.innerHTML = `
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <strong style="color: var(--text-primary);">Turn ${idx+1}: ${e.tool_name || 'tool'}.${e.action || 'action'}</strong>
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                            <span class="mono" style="color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${idx + 1}. ${escapeHtml(e.tool_name || 'tool')}.${escapeHtml(e.action || 'action')}</span>
                             <span class="badge badge-${dec}">${dec}</span>
                         </div>
-                        <div style="color: var(--text-muted); margin-top: 4px;">SRI Score: <strong>${e.sri || 0}</strong></div>
+                        <div class="mono" style="color: var(--text-muted); margin-top: 4px; font-size: 11px;">SRI ${e.sri || 0}${approvedTag}</div>
                     `;
                     timeline.appendChild(div);
                 });
 
-                // Assign horizontal positions for nodes to guarantee wide, clear horizontal layout
-                let nodes = data.nodes || [];
-                nodes.forEach((n, idx) => {
-                    n.position = { x: idx * 240 + 120, y: 220 };
+                let nodes = (data.nodes || []).map((n, idx) => {
+                    if (n.data && n.data.approval_status === 'APPROVED') {
+                        n.data.label = `${n.data.label}\n[approved]`;
+                    }
+                    n.position = { x: idx * 230 + 115, y: 220 };
+                    return n;
                 });
 
                 cy.elements().remove();
@@ -1422,7 +2015,6 @@
             });
     }
 
-    // Render Stream Tables & Audit Logs
     function renderInterceptorStream() {
         let decFilter = document.getElementById('filter-interceptor-decision').value;
         let toolFilter = document.getElementById('filter-interceptor-tool').value;
@@ -1439,23 +2031,24 @@
         });
 
         if (filtered.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: var(--text-muted);">No entries match active filters.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: var(--text-muted); padding: 20px;">No entries match active filters.</td></tr>';
             return;
         }
 
         filtered.slice().reverse().forEach(e => {
             let tr = document.createElement('tr');
             let dec = e.decision || 'SAFE';
+            let lat = typeof e.scoring_latency_ms === 'number' ? e.scoring_latency_ms.toFixed(2) : (e.scoring_latency_ms || 0);
             tr.innerHTML = `
-                <td class="mono">${e.timestamp || 'N/A'}</td>
-                <td class="mono">${e.session_id || e.workflow_id || 'N/A'}</td>
-                <td>${e.tool_name || 'N/A'}</td>
-                <td>${e.action || 'N/A'}</td>
-                <td>${e.user_role || 'junior_analyst'}</td>
-                <td><strong>${e.sri || 0}</strong></td>
+                <td class="mono" style="color: var(--text-muted);">${escapeHtml(e.timestamp || 'N/A')}</td>
+                <td class="mono">${escapeHtml(e.session_id || e.workflow_id || 'N/A')}</td>
+                <td class="mono">${escapeHtml(e.tool_name || 'N/A')}</td>
+                <td class="mono">${escapeHtml(e.action || 'N/A')}</td>
+                <td>${escapeHtml(e.user_role || 'junior_analyst')}</td>
+                <td class="mono"><strong>${e.sri || 0}</strong></td>
                 <td><span class="badge badge-${dec}">${dec}</span></td>
-                <td>${e.sandboxed ? 'YES' : 'NO'}</td>
-                <td>${e.scoring_latency_ms || 0} ms</td>
+                <td class="mono">${e.sandboxed ? 'YES' : 'NO'}</td>
+                <td class="mono">${lat} ms</td>
             `;
             tbody.appendChild(tr);
         });
@@ -1468,45 +2061,45 @@
         let tbody = document.getElementById('audit-logs-tbody');
         tbody.innerHTML = '';
 
-        let filtered = currentAuditEntries.filter(e => {
+        filteredAuditCache = currentAuditEntries.filter(e => {
             let dec = e.decision || 'SAFE';
             if (decFilter !== 'ALL' && dec !== decFilter) return false;
-            
             if (query) {
                 let str = `${e.session_id} ${e.tool_name} ${e.action} ${e.explanation}`.toLowerCase();
                 if (!str.includes(query)) return false;
             }
             return true;
-        });
+        }).slice().reverse();
 
-        if (filtered.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted);">No log entries found.</td></tr>';
+        if (filteredAuditCache.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 20px;">No log entries found.</td></tr>';
             return;
         }
 
-        filtered.slice().reverse().forEach((e, idx) => {
+        filteredAuditCache.forEach((e, idx) => {
             let tr = document.createElement('tr');
             let dec = e.decision || 'SAFE';
+            let pathText = e.matched_path || e.graph_path || '—';
             tr.innerHTML = `
-                <td class="mono">${e.timestamp || 'N/A'}</td>
-                <td class="mono">${e.session_id || e.workflow_id || 'N/A'}</td>
-                <td>${e.tool_name || 'N/A'}.${e.action || ''}</td>
-                <td><strong>${e.sri || 0}</strong></td>
+                <td class="mono" style="color: var(--text-muted);">${escapeHtml(e.timestamp || 'N/A')}</td>
+                <td class="mono">${escapeHtml(e.session_id || e.workflow_id || 'N/A')}</td>
+                <td class="mono" style="color: var(--text-primary);">${escapeHtml(e.tool_name || 'N/A')}.${escapeHtml(e.action || '')}</td>
+                <td class="mono"><strong>${e.sri || 0}</strong></td>
                 <td><span class="badge badge-${dec}">${dec}</span></td>
-                <td style="color: var(--accent-red);">${e.matched_path || e.graph_path || 'None'}</td>
-                <td><button onclick="openAuditModal(${idx})" style="padding: 3px 8px; font-size: 10px; background: var(--panel-card-bg); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 4px; cursor: pointer;">Inspect</button></td>
+                <td style="color: ${pathText === '—' ? 'var(--text-muted)' : 'var(--blocked-fg)'};">${escapeHtml(pathText)}</td>
+                <td style="text-align: right;"><button class="btn-secondary" onclick="openAuditModal(${idx})" style="padding: 3px 9px; font-size: 11px;">Inspect</button></td>
             `;
             tbody.appendChild(tr);
         });
     }
 
     function openAuditModal(idx) {
-        let e = currentAuditEntries[currentAuditEntries.length - 1 - idx] || currentAuditEntries[idx];
+        let e = filteredAuditCache[idx] || currentAuditEntries[currentAuditEntries.length - 1 - idx];
         if (!e) return;
 
-        document.getElementById('modal-session-title').innerText = `Session Audit: ${e.session_id || e.workflow_id}`;
+        document.getElementById('modal-session-title').innerText = e.session_id || e.workflow_id || 'Audit Entry';
         document.getElementById('modal-timestamp').innerText = e.timestamp || 'N/A';
-        
+
         let dec = e.decision || 'SAFE';
         let badge = document.getElementById('modal-decision');
         badge.innerText = dec;
@@ -1514,14 +2107,14 @@
 
         document.getElementById('modal-tool-action').innerText = `${e.tool_name || 'N/A'}.${e.action || ''}`;
         document.getElementById('modal-role').innerText = e.user_role || 'junior_analyst';
-        document.getElementById('modal-sri').innerText = e.sri || 0;
+        document.getElementById('modal-sri').innerText = `${e.sri || 0} / 100`;
         document.getElementById('modal-sandboxed').innerText = e.sandboxed ? 'YES' : 'NO';
 
-        let fb = e.feature_breakdown || e.feature_scores || {CD:0, PV:0, TR:0, ST:0, ML:0};
-        document.getElementById('modal-feature-scores').innerText = `CD: ${fb.CD?.toFixed(2) || 0} | PV: ${fb.PV?.toFixed(2) || 0} | TR: ${fb.TR?.toFixed(2) || 0} | ST: ${fb.ST?.toFixed(2) || 0} | ML: ${fb.ML?.toFixed(2) || 0}`;
+        let fb = e.feature_breakdown || e.feature_scores || { CD: 0, PV: 0, TR: 0, ST: 0, ML: 0 };
+        document.getElementById('modal-feature-scores').innerText =
+            `CD: ${(fb.CD || 0).toFixed(2)}  |  PV: ${(fb.PV || 0).toFixed(2)}  |  TR: ${(fb.TR || 0).toFixed(2)}  |  ST: ${(fb.ST || 0).toFixed(2)}  |  ML: ${(fb.ML || 0).toFixed(2)}`;
 
         document.getElementById('modal-explanation').innerText = e.explanation || 'Evaluated normally.';
-
         document.getElementById('audit-modal').style.display = 'flex';
     }
 
@@ -1532,11 +2125,10 @@
     function handleGlobalSearch(val) {
         if (!val) return;
         document.getElementById('audit-search-input').value = val;
-        switchView('audit-logs', document.querySelectorAll('.nav-item')[4]);
+        switchView('audit-logs', document.querySelectorAll('.nav-item')[5]);
         renderAuditLogs();
     }
 
-    // Global Data Update
     function updateDashboard() {
         fetch('/api/stats')
             .then(r => r.json())
@@ -1547,7 +2139,7 @@
                 document.getElementById('stat-mean-sri').innerText = data.mean_sri;
                 document.getElementById('stat-mean-latency').innerText = data.mean_latency_ms + ' ms';
                 let totalLat = data.mean_total_latency_ms || data.mean_latency_ms;
-                document.getElementById('stat-latency-sub').innerText = `Pure Scoring: ${data.mean_latency_ms} ms | Wall-Clock: ${totalLat} ms`;
+                document.getElementById('stat-latency-sub').innerText = `Scoring: ${data.mean_latency_ms} ms · Total: ${totalLat} ms`;
             });
 
         fetch('/api/audit_stream?limit=100')
@@ -1557,25 +2149,23 @@
                 renderInterceptorStream();
                 renderAuditLogs();
 
-                // Render Dashboard Feed Table
                 let dashFeed = document.getElementById('dash-feed-table-body');
                 dashFeed.innerHTML = '';
                 entries.slice().reverse().slice(0, 10).forEach(e => {
                     let tr = document.createElement('tr');
                     let dec = e.decision || 'SAFE';
                     tr.innerHTML = `
-                        <td class="mono">${e.timestamp || 'N/A'}</td>
-                        <td class="mono">${e.session_id || e.workflow_id || 'N/A'}</td>
-                        <td>${e.tool_name || 'N/A'}</td>
-                        <td>${e.action || 'N/A'}</td>
-                        <td>${e.user_role || 'junior_analyst'}</td>
-                        <td><strong>${e.sri || 0}</strong></td>
+                        <td class="mono" style="color: var(--text-muted);">${escapeHtml(e.timestamp || 'N/A')}</td>
+                        <td class="mono">${escapeHtml(e.session_id || e.workflow_id || 'N/A')}</td>
+                        <td class="mono">${escapeHtml(e.tool_name || 'N/A')}</td>
+                        <td class="mono">${escapeHtml(e.action || 'N/A')}</td>
+                        <td>${escapeHtml(e.user_role || 'junior_analyst')}</td>
+                        <td class="mono"><strong>${e.sri || 0}</strong></td>
                         <td><span class="badge badge-${dec}">${dec}</span></td>
                     `;
                     dashFeed.appendChild(tr);
                 });
 
-                // Update SRI breakdown & latest event
                 if (entries.length > 0) {
                     let latest = entries[entries.length - 1];
                     let dec = latest.decision || 'SAFE';
@@ -1585,44 +2175,79 @@
 
                     let sri = latest.sri || 0;
                     document.getElementById('sri-score').innerText = sri;
-                    document.getElementById('sri-base').innerText = latest.sri_base || (latest.feature_breakdown ? 40 : 0);
+                    document.getElementById('sri-base').innerText = (latest.sri_base !== undefined)
+                        ? latest.sri_base
+                        : Math.max(0, sri - (latest.graph_bonus || 0) - (latest.injection_bonus || 0));
                     document.getElementById('sri-graph').innerText = '+' + (latest.graph_bonus || 0);
                     document.getElementById('sri-injection').innerText = '+' + (latest.injection_bonus || 0);
-                    document.getElementById('sri-hysteresis').innerText = latest.hysteresis_applied ? 'ACTIVE (Elevated Band)' : 'Inactive';
+                    document.getElementById('sri-hysteresis').innerText = latest.hysteresis_applied ? 'Active' : 'Inactive';
+                    document.getElementById('sri-hysteresis').style.color = latest.hysteresis_applied ? 'var(--suspicious-fg)' : 'var(--text-secondary)';
 
-                    let fb = latest.feature_breakdown || latest.feature_scores || {CD:0, PV:0, TR:0, ST:0, ML:0};
-                    ['cd','pv','tr','st','ml'].forEach(k => {
+                    let fb = latest.feature_breakdown || latest.feature_scores || { CD: 0, PV: 0, TR: 0, ST: 0, ML: 0 };
+                    ['cd', 'pv', 'tr', 'st', 'ml'].forEach(k => {
                         let val = fb[k.toUpperCase()] || 0.0;
                         document.getElementById('score-' + k).innerText = val.toFixed(2);
-                        document.getElementById('bar-' + k).style.width = (val * 100) + '%';
+                        let bar = document.getElementById('bar-' + k);
+                        bar.style.width = (val * 100) + '%';
+                        bar.style.backgroundColor = featureColor(val);
                     });
                 }
             });
 
-        // Load Policies & Tool Catalog
         fetch('/api/policies')
             .then(r => r.json())
             .then(data => {
+                let roleContainer = document.getElementById('roles-matrix-container');
+                roleContainer.innerHTML = '';
+                let policies = data.policies || {};
+                for (let role in policies) {
+                    let p = policies[role];
+                    let allowed = (p.allowed_tools || []).join(', ') || 'None';
+                    let disallowed = (p.disallowed_tools || []).join(', ') || 'None';
+                    let div = document.createElement('div');
+                    div.className = 'policy-card';
+                    div.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="mono" style="color: var(--text-primary); font-weight: 600;">${escapeHtml(role)}</span>
+                            <span class="badge badge-NEUTRAL">${escapeHtml(p.max_data_classification || 'PUBLIC')}</span>
+                        </div>
+                        <div style="font-size: 11.5px; color: var(--text-secondary);"><span style="color: var(--text-muted);">Allowed:</span> <span class="mono">${escapeHtml(allowed)}</span></div>
+                        <div style="font-size: 11.5px; color: var(--text-secondary);"><span style="color: var(--text-muted);">Denied:</span> <span class="mono" style="color: ${disallowed === 'None' ? 'var(--text-muted)' : 'var(--blocked-fg)'};">${escapeHtml(disallowed)}</span></div>
+                    `;
+                    roleContainer.appendChild(div);
+                }
+
                 let catContainer = document.getElementById('tool-catalog-container');
                 catContainer.innerHTML = '';
                 let catalog = data.catalog || {};
                 for (let tool in catalog) {
                     let item = catalog[tool];
+                    let rows = [];
+                    if (item && typeof item === 'object' && !Array.isArray(item.actions)) {
+                        for (let act in item) {
+                            let meta = item[act] || {};
+                            let risk = typeof meta.base_risk === 'number' ? meta.base_risk.toFixed(2) : '—';
+                            rows.push(`<div style="display: flex; justify-content: space-between; font-size: 11.5px; padding-top: 3px;">
+                                <span class="mono" style="color: var(--text-secondary);">${escapeHtml(act)}</span>
+                                <span class="mono" style="color: var(--text-muted);">risk ${risk}</span>
+                            </div>`);
+                        }
+                    }
                     let div = document.createElement('div');
-                    div.style.cssText = 'background: var(--panel-card-bg); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border-color);';
+                    div.className = 'policy-card';
                     div.innerHTML = `
-                        <div style="display: flex; justify-content: space-between;">
-                            <strong style="color: var(--text-primary);">${tool}</strong>
-                            <span class="badge badge-SAFE" style="font-size: 9px;">${item.classification || 'INTERNAL'}</span>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="mono" style="color: var(--text-primary); font-weight: 600;">${escapeHtml(tool)}</span>
+                            <span class="card-title-muted">${rows.length} actions</span>
                         </div>
-                        <div style="color: var(--text-muted); font-size: 11px; margin-top: 4px;">Actions: ${(item.actions || []).join(', ')}</div>
+                        <div style="display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--border-subtle); padding-top: 4px; margin-top: 2px;">${rows.join('')}</div>
                     `;
                     catContainer.appendChild(div);
                 }
             });
     }
 
-    // CHATBOT INTERACTIVE HANDLERS & FILE ATTACHMENTS
+    // CHAT HANDLERS
     let pendingConfirmationMsg = "";
     let pendingConfirmationAttachment = null;
     let stagedAttachment = null;
@@ -1639,8 +2264,8 @@
 
         let container = document.getElementById('chat-stream-container');
         let uploadNotice = document.createElement('div');
-        uploadNotice.style.cssText = 'background: var(--sidebar-bg); border: 1px solid var(--accent-blue); padding: 8px 12px; border-radius: 6px; font-size: 11px; color: var(--accent-blue); font-weight: 600; display: flex; align-items: center; gap: 8px;';
-        uploadNotice.innerHTML = `<span class="live-pulse"></span> <span>Uploading and parsing file '${escapeHtml(file.name)}'...</span>`;
+        uploadNotice.style.cssText = 'font-size: 11.5px; color: var(--text-muted); font-family: var(--font-mono);';
+        uploadNotice.innerText = `Uploading ${file.name}...`;
         container.appendChild(uploadNotice);
         container.scrollTop = container.scrollHeight;
 
@@ -1656,12 +2281,6 @@
                 document.getElementById('staged-file-name').innerText = res.attachment.filename;
                 document.getElementById('staged-file-size').innerText = `(${res.attachment.size_kb} KB)`;
                 document.getElementById('chat-attachment-container').style.display = 'block';
-
-                let successMsg = document.createElement('div');
-                successMsg.style.cssText = 'background: var(--sidebar-bg); border: 1px solid var(--accent-green); padding: 8px 12px; border-radius: 6px; font-size: 11px; color: var(--accent-green); font-weight: 600;';
-                successMsg.innerText = ` File '${res.attachment.filename}' staged successfully! Click 'Send Prompt' to analyze file.`;
-                container.appendChild(successMsg);
-                container.scrollTop = container.scrollHeight;
             } else {
                 alert("Upload error: " + (res.message || "Failed to upload file."));
             }
@@ -1682,11 +2301,11 @@
 
     function clearChatHistory() {
         window.currentChatSessionId = window.currentChatSessionId || 'chat_' + Date.now();
-    let sessionId = document.getElementById('chat-session-id') ? document.getElementById('chat-session-id').value || window.currentChatSessionId : window.currentChatSessionId;
+        let sessionId = document.getElementById('chat-session-id').value || window.currentChatSessionId;
         fetch('/api/chat/clear', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({session_id: sessionId})
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: sessionId })
         }).then(() => {
             createNewChatSession();
         });
@@ -1694,11 +2313,11 @@
 
     function exportChatHistory() {
         window.currentChatSessionId = window.currentChatSessionId || 'chat_' + Date.now();
-    let sessionId = document.getElementById('chat-session-id') ? document.getElementById('chat-session-id').value || window.currentChatSessionId : window.currentChatSessionId;
+        let sessionId = document.getElementById('chat-session-id').value || window.currentChatSessionId;
         fetch(`/api/chat/export?session_id=${sessionId}`)
             .then(r => r.json())
             .then(data => {
-                let blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+                let blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
                 let url = URL.createObjectURL(blob);
                 let a = document.createElement('a');
                 a.href = url;
@@ -1711,17 +2330,10 @@
         let newId = 'chat_session_' + Math.floor(Math.random() * 9000 + 1000);
         document.getElementById('chat-session-id').value = newId;
         clearStagedAttachment();
-        
+
         let container = document.getElementById('chat-stream-container');
-        container.innerHTML = `
-            <div style="background: var(--sidebar-bg); border: 1px solid rgba(59, 130, 246, 0.25); padding: 14px; border-radius: 8px; font-size: 12px; line-height: 1.5; color: var(--text-secondary);">
-                <div style="font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                    <span style="font-size: 16px;"></span> SentinelMCP AI
-                </div>
-                New workspace <strong>${newId}</strong> initialized. Everyday enterprise actions pass strictly through the <strong>SentinelMCP Interceptor Proxy</strong>.
-            </div>
-        `;
-        
+        container.innerHTML = `<div class="chat-empty">Session <span class="mono" style="color: var(--text-primary);">${newId}</span> ready. Tool requests are evaluated by the proxy before execution.</div>`;
+
         document.getElementById('chat-confirmation-box').style.display = 'none';
         resetChatSecurityPanel();
     }
@@ -1739,28 +2351,28 @@
         if (!message && !attachmentToSend) return;
 
         window.currentChatSessionId = window.currentChatSessionId || 'chat_' + Date.now();
-    let sessionId = document.getElementById('chat-session-id') ? document.getElementById('chat-session-id').value || window.currentChatSessionId : window.currentChatSessionId;
+        let sessionId = document.getElementById('chat-session-id').value || window.currentChatSessionId;
         let userRole = document.getElementById('chat-user-role').value || 'junior_analyst';
         let container = document.getElementById('chat-stream-container');
         let sendBtn = document.getElementById('chat-send-btn');
 
         if (!overrideMsg && !confirmAction) {
-            // Render User Message bubble
             let userBubble = document.createElement('div');
-            userBubble.style.cssText = 'align-self: flex-end; max-width: 80%; background: var(--panel-card-bg); border: 1px solid var(--border-light); padding: 10px 14px; border-radius: 12px 12px 2px 12px; font-size: 12px; color: var(--text-primary); line-height: 1.4;';
-            let attachText = attachmentToSend ? `<div style="margin-top: 4px; padding: 4px 8px; background: var(--sidebar-bg); border-radius: 4px; font-size: 11px; font-weight: 600; color: var(--accent-blue);"> Attached: ${escapeHtml(attachmentToSend.filename)} (${attachmentToSend.size_kb} KB)</div>` : '';
-            userBubble.innerHTML = `<strong>User:</strong> ${escapeHtml(message || 'Analyze attached document')}${attachText}`;
+            userBubble.className = 'chat-msg-user';
+            let attachText = attachmentToSend
+                ? `<div class="mono" style="margin-top: 5px; font-size: 11px; color: var(--text-secondary);">File: ${escapeHtml(attachmentToSend.filename)} (${attachmentToSend.size_kb} KB)</div>`
+                : '';
+            userBubble.innerHTML = `${escapeHtml(message || 'Analyze attached document')}${attachText}`;
             container.appendChild(userBubble);
             inputEl.value = '';
             clearStagedAttachment();
         }
 
-        // Render Loading Indicator
         let loadingId = 'loading_' + Date.now();
         let loadingBubble = document.createElement('div');
         loadingBubble.id = loadingId;
-        loadingBubble.style.cssText = 'align-self: flex-start; max-width: 80%; background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 10px 14px; border-radius: 12px 12px 12px 2px; font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 8px;';
-        loadingBubble.innerHTML = `<span class="live-pulse"></span> <span>Analyzing request parameters...</span>`;
+        loadingBubble.style.cssText = 'font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); padding: 4px 2px;';
+        loadingBubble.innerText = 'Evaluating request...';
         container.appendChild(loadingBubble);
         container.scrollTop = container.scrollHeight;
 
@@ -1768,7 +2380,7 @@
 
         fetch('/api/chat', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json'},
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 message: message,
                 session_id: sessionId,
@@ -1783,63 +2395,56 @@
             let loader = document.getElementById(loadingId);
             if (loader) loader.remove();
 
-            // Render Industrial ReAct Thinking & Execution Trace Card
             if (res.agent_trace || res.tool_requested) {
-                let traceCard = document.createElement('div');
+                let traceCard = document.createElement('details');
                 let dec = res.decision || 'SAFE';
                 let isBlocked = (dec === 'BLOCKED' || res.status === 'BLOCKED');
                 let isConfirm = (res.status === 'REQUIRES_CONFIRMATION');
 
-                let cardBg = isBlocked ? 'rgba(239, 68, 68, 0.12)' : (isConfirm ? 'rgba(245, 158, 11, 0.12)' : 'rgba(16, 185, 129, 0.08)');
-                let borderCol = isBlocked ? 'var(--accent-red)' : (isConfirm ? 'var(--accent-amber)' : 'rgba(16, 185, 129, 0.3)');
+                traceCard.className = 'trace-block' + (isBlocked ? ' is-blocked' : (isConfirm ? ' is-confirm' : ''));
+                if (isBlocked || isConfirm) traceCard.open = true;
 
                 let traceObj = res.agent_trace || {};
                 let thoughtText = traceObj.thought || "Parsed user prompt and evaluated tool intent.";
                 let actionText = traceObj.action || (res.tool ? `${res.tool}.${res.action}` : "None");
-                let obsText = traceObj.observation || `Execution Status: ${res.executed ? 'SUCCESS' : 'HALTED'}`;
+                let obsText = traceObj.observation || `Execution status: ${res.executed ? 'SUCCESS' : 'HALTED'}`;
+                let matchedPath = (res.security && res.security.matched_path) ? res.security.matched_path : '';
 
-                traceCard.style.cssText = `background: ${cardBg}; border: 1px solid ${borderCol}; padding: 10px 14px; border-radius: 6px; font-size: 11px; color: var(--text-secondary); margin-bottom: 4px;`;
                 traceCard.innerHTML = `
-                    <details ${isBlocked || isConfirm ? 'open' : ''} style="cursor: pointer;">
-                        <summary style="font-weight: 700; color: var(--text-primary); display: flex; justify-content: space-between; align-items: center;">
-                            <span>🧠 Execution Trace</span>
-                            <span class="badge badge-${dec}">${dec} (SRI: ${res.sri || 0})</span>
-                        </summary>
-                        <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--border-color); padding-top: 6px; font-size: 11px;">
-                            <div><strong style="color: var(--text-muted);">Process Log:</strong> ${escapeHtml(thoughtText)}</div>
-                            <div><strong style="color: var(--text-muted);">Selected Tool Action:</strong> <code class="mono" style="color: var(--accent-blue);">${actionText}</code></div>
-                            <div><strong style="color: var(--text-muted);">SentinelMCP Interception:</strong> SRI Risk Score: <strong>${res.sri} / 100</strong> | Decision: <strong>${dec}</strong> ${res.sandboxed ? '| Sandboxed: YES' : ''}</div>
-                            ${res.security.matched_path ? `<div style="color: var(--accent-red); font-weight: 700;">Matched Threat Sequence: ${res.security.matched_path}</div>` : ''}
-                            <div><strong style="color: var(--text-muted);">Execution Observation:</strong> ${escapeHtml(obsText)}</div>
-                        </div>
-                    </details>
+                    <summary>
+                        <span class="mono" style="font-size: 11.5px;">Trace · ${escapeHtml(actionText)}</span>
+                        <span class="badge badge-${dec}">${dec} · ${res.sri || 0}</span>
+                    </summary>
+                    <div class="trace-body">
+                        <div><span style="color: var(--text-muted);">Detail:</span> ${escapeHtml(thoughtText)}</div>
+                        <div><span style="color: var(--text-muted);">Proxy:</span> SRI <strong class="mono">${res.sri}</strong> / 100 · ${dec}${res.sandboxed ? ' · sandboxed' : ''}</div>
+                        ${matchedPath ? `<div style="color: var(--blocked-fg);">Matched path: ${escapeHtml(matchedPath)}</div>` : ''}
+                        <div><span style="color: var(--text-muted);">Observation:</span> ${escapeHtml(obsText)}</div>
+                    </div>
                 `;
                 container.appendChild(traceCard);
             }
 
-            // Render AI Response Bubble
             let aiBubble = document.createElement('div');
-            aiBubble.style.cssText = 'align-self: flex-start; max-width: 85%; background: var(--panel-bg); border: 1px solid var(--border-color); padding: 14px 18px; border-radius: 12px 12px 12px 2px; font-size: 12px; color: var(--text-primary); line-height: 1.6; box-shadow: 0 4px 12px rgba(0,0,0,0.3);';
-            aiBubble.innerHTML = `<strong>System:</strong><br>${formatMarkdownResponse(res.response || '')}`;
+            aiBubble.className = 'chat-msg-assistant';
+            aiBubble.innerHTML = formatMarkdownResponse(res.response || '');
             container.appendChild(aiBubble);
 
-            // Handle Confirmation UI
             let confirmBox = document.getElementById('chat-confirmation-box');
             if (res.status === 'REQUIRES_CONFIRMATION') {
                 pendingConfirmationMsg = message;
+                pendingConfirmationAttachment = attachmentToSend;
                 confirmBox.style.display = 'block';
-                document.getElementById('confirmation-details-text').innerText = `Tool requested: '${res.tool}.${res.action}' (SRI Risk Score: ${res.sri}, Decision: ${res.decision}). Action modifies environment/data.`;
+                document.getElementById('confirmation-details-text').innerText =
+                    `Tool '${res.tool}.${res.action}' scored SRI ${res.sri} (${res.decision}).`;
             } else {
                 confirmBox.style.display = 'none';
                 pendingConfirmationMsg = "";
+                pendingConfirmationAttachment = null;
             }
 
             container.scrollTop = container.scrollHeight;
-
-            // Update Right Security Panel
             updateChatSecurityPanel(res);
-
-            // Refresh global dashboard graphs & stream
             updateDashboard();
         })
         .catch(err => {
@@ -1855,8 +2460,8 @@
             document.getElementById('chat-confirmation-box').style.display = 'none';
             let container = document.getElementById('chat-stream-container');
             let denyNotice = document.createElement('div');
-            denyNotice.style.cssText = 'background: var(--sidebar-bg); border: 1px solid var(--accent-red); padding: 10px 14px; border-radius: 6px; font-size: 11px; color: var(--accent-red); font-weight: 700;';
-            denyNotice.innerText = "🚫 Action DENIED by user. Tool execution was cancelled.";
+            denyNotice.style.cssText = 'background: var(--blocked-bg); border: 1px solid var(--blocked-bd); padding: 8px 12px; border-radius: 6px; font-size: 12px; color: var(--blocked-fg);';
+            denyNotice.innerText = "Action denied. Tool execution was cancelled.";
             container.appendChild(denyNotice);
             container.scrollTop = container.scrollHeight;
             pendingConfirmationMsg = "";
@@ -1886,22 +2491,26 @@
 
         let riskEl = document.getElementById('chat-sec-risk-level');
         riskEl.innerText = sec.risk_level || 'LOW';
-        riskEl.style.color = (dec === 'BLOCKED' || sec.risk_level === 'CRITICAL') ? 'var(--accent-red)' : ((dec === 'SUSPICIOUS' || sec.risk_level === 'HIGH') ? 'var(--accent-amber)' : 'var(--accent-green)');
+        riskEl.style.color = (dec === 'BLOCKED' || sec.risk_level === 'CRITICAL')
+            ? 'var(--blocked-fg)'
+            : ((dec === 'SUSPICIOUS' || sec.risk_level === 'HIGH') ? 'var(--suspicious-fg)' : ((dec === 'MONITOR' || sec.risk_level === 'MEDIUM') ? 'var(--monitor-fg)' : 'var(--safe-fg)'));
 
         document.getElementById('chat-sec-tool').innerText = res.tool ? `${res.tool}.${res.action}` : 'None';
         document.getElementById('chat-sec-executed').innerText = res.executed ? 'YES' : 'NO';
-        document.getElementById('chat-sec-executed').style.color = res.executed ? 'var(--accent-green)' : (res.status === 'BLOCKED' ? 'var(--accent-red)' : 'var(--text-muted)');
+        document.getElementById('chat-sec-executed').style.color = res.executed ? 'var(--safe-fg)' : (res.status === 'BLOCKED' ? 'var(--blocked-fg)' : 'var(--text-muted)');
         document.getElementById('chat-sec-path').innerText = sec.matched_path || 'None';
 
-        ['cd','pv','tr','st','ml'].forEach(k => {
+        ['cd', 'pv', 'tr', 'st', 'ml'].forEach(k => {
             let val = sec[k] || 0.0;
             document.getElementById('chat-' + k).innerText = val.toFixed(2);
-            document.getElementById('chat-bar-' + k).style.width = (val * 100) + '%';
+            let bar = document.getElementById('chat-bar-' + k);
+            bar.style.width = (val * 100) + '%';
+            bar.style.backgroundColor = featureColor(val);
         });
 
         document.getElementById('chat-sec-session').innerText = res.session_id || 'chat_session_001';
         document.getElementById('chat-sec-timestamp').innerText = sec.timestamp || 'N/A';
-        document.getElementById('chat-sec-rationale').innerText = sec.explanation || 'No security explanation returned.';
+        document.getElementById('chat-sec-rationale').innerText = sec.explanation || 'No explanation returned.';
     }
 
     function resetChatSecurityPanel() {
@@ -1909,11 +2518,12 @@
         document.getElementById('chat-sec-badge').className = 'badge badge-SAFE';
         document.getElementById('chat-sec-sri').innerText = '0';
         document.getElementById('chat-sec-risk-level').innerText = 'LOW';
-        document.getElementById('chat-sec-risk-level').style.color = 'var(--accent-green)';
+        document.getElementById('chat-sec-risk-level').style.color = 'var(--safe-fg)';
         document.getElementById('chat-sec-tool').innerText = 'None';
         document.getElementById('chat-sec-executed').innerText = 'NO';
+        document.getElementById('chat-sec-executed').style.color = 'var(--text-muted)';
         document.getElementById('chat-sec-path').innerText = 'None';
-        ['cd','pv','tr','st','ml'].forEach(k => {
+        ['cd', 'pv', 'tr', 'st', 'ml'].forEach(k => {
             document.getElementById('chat-' + k).innerText = '0.00';
             document.getElementById('chat-bar-' + k).style.width = '0%';
         });
@@ -1921,17 +2531,16 @@
     }
 
     function escapeHtml(text) {
-        return (text || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return String(text || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-        function formatMarkdownResponse(text) {
+    function formatMarkdownResponse(text) {
         if (typeof marked !== "undefined") {
             return marked.parse(text);
         }
         return escapeHtml(text);
     }
 
-    // Initialize Page
     setInterval(updateDashboard, 3000);
     updateDashboard();
     updateCategoryFields();
