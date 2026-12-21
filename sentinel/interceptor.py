@@ -45,11 +45,22 @@ class SentinelInterceptor:
         session_id = request.get("session_id", "default_session")
         source_trust = request.get("source_trust", "INTERNAL")
         is_confirmed = request.get("is_confirmed", False)
+        require_confirm = request.get("require_confirm", False)
 
         if session_id not in self.session_histories:
             self.session_histories[session_id] = []
 
         history = self.session_histories[session_id]
+
+        # Avoid double-counting the immediately preceding PENDING entry on human approval retry
+        is_pending_retry = (
+            is_confirmed
+            and len(history) > 0
+            and history[-1].get("tool_name") == tool_name
+            and history[-1].get("action") == action
+            and history[-1].get("approval_status") == "PENDING"
+        )
+        scoring_history = history[:-1] if is_pending_retry else history
 
         t_sri_start = time.perf_counter()
         sri_result = calculate_sri(
@@ -60,11 +71,12 @@ class SentinelInterceptor:
             tool_args=tool_args,
             raw_output_text="",
             source_trust_level=source_trust,
-            session_history=history
+            session_history=scoring_history
         )
         
         # Bypass logic for user approvals
-        approval_status = "APPROVED" if is_confirmed else "PENDING" if sri_result["decision"] == "SUSPICIOUS" else "N/A"
+        needs_approval = (sri_result["decision"] == "SUSPICIOUS") or (require_confirm and sri_result["decision"] != "BLOCKED")
+        approval_status = "APPROVED" if is_confirmed else ("PENDING" if needs_approval else "N/A")
         if is_confirmed:
             sri_result["explanation"] += " [USER APPROVED OVERRIDE]"
             # Do NOT overwrite sri_result["decision"] to SAFE, keep it as SUSPICIOUS so we don't mix AI Classification and Human Decision.
@@ -76,7 +88,7 @@ class SentinelInterceptor:
         execution_result = None
         sandboxed = False
 
-        if decision in ["SAFE", "MONITOR"] or approval_status == "APPROVED":
+        if approval_status == "APPROVED" or (decision in ["SAFE", "MONITOR"] and approval_status != "PENDING"):
             tool_func = TOOL_REGISTRY.get(tool_name)
             if tool_func:
                 try:
@@ -88,7 +100,7 @@ class SentinelInterceptor:
                     execution_result = {"error": str(e)}
             else:
                 execution_result = {"error": f"Tool '{tool_name}' not registered."}
-        elif decision == "SUSPICIOUS":
+        elif decision == "SUSPICIOUS" or approval_status == "PENDING":
             sandboxed = True
             execution_result = execute_sandboxed(tool_name, action, tool_args)
         elif decision == "BLOCKED":
@@ -100,13 +112,18 @@ class SentinelInterceptor:
 
         total_latency_ms = (time.perf_counter() - start_time) * 1000.0
 
-        history.append({
+        hist_entry = {
             "tool_name": tool_name,
             "action": action,
             "sri": sri_score,
             "decision": decision,
-            "source_trust": source_trust
-        })
+            "source_trust": source_trust,
+            "approval_status": approval_status
+        }
+        if is_pending_retry:
+            history[-1] = hist_entry
+        else:
+            history.append(hist_entry)
 
         log_audit_event(
             session_id=session_id,

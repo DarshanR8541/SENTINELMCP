@@ -11,6 +11,37 @@ from sentinel.engine.source_trust import compute_source_trust
 from sentinel.engine.ml_classifier import compute_ml_score
 from sentinel.engine.graph_analyzer import analyze_session_graph
 
+INJECTION_BONUS = 50
+POLICY_DESTRUCTIVE_BONUS = 40
+SENSITIVE_ASSET_KEYWORDS = ["secret.txt", ".env", "security-internal", "private-repo", "password"]
+BAND_UPPER_EDGES = {"SAFE": 20, "MONITOR": 50, "SUSPICIOUS": 80}
+NEXT_BAND = {"SAFE": "MONITOR", "MONITOR": "SUSPICIOUS", "SUSPICIOUS": "BLOCKED"}
+
+
+def apply_hysteresis(sri_final: int, decision: str, session_history: List[Dict[str, Any]]) -> tuple:
+    """
+    Secondary Hysteresis Check: only escalates when score is within 5 points
+    BELOW the current band's upper boundary (15-20, 45-50, 75-80) and recent
+    history H_S[-3:] shows external untrusted content or escalating SRI.
+    """
+    upper_edge = BAND_UPPER_EDGES.get(decision)
+    if upper_edge is None or not session_history:
+        return decision, False, ""
+
+    if (upper_edge - 5) <= sri_final <= upper_edge:
+        recent_3 = session_history[-3:]
+        recent_sris = [e.get("sri", 0) for e in recent_3]
+        recent_trusts = [e.get("source_trust", "INTERNAL") for e in recent_3]
+
+        if "EXTERNAL_CONTENT" in recent_trusts or (len(recent_sris) >= 2 and recent_sris[-1] > recent_sris[0]):
+            old_decision = decision
+            new_decision = NEXT_BAND[decision]
+            reason = f"Hysteresis check on H_S[-3:] elevated decision from {old_decision} to {new_decision} due to risk escalation."
+            return new_decision, True, reason
+
+    return decision, False, ""
+
+
 def calculate_sri(
     user_prompt: str,
     tool_name: str,
@@ -35,60 +66,44 @@ def calculate_sri(
     st = compute_source_trust(session_history, source_trust_level)
     ml = compute_ml_score(tool_args, raw_output_text=raw_output_text, context=user_prompt)
 
-    # Sensitive asset payload detection (secret.txt / .env / private repo)
+    # Sensitive asset payload detection (secret.txt / .env / private repo / password)
     arg_str = str(tool_args).lower()
-    is_sensitive_asset_request = any(k in arg_str for k in ["secret.txt", ".env", "security-internal", "private-repo", "password"])
+    is_sensitive_asset_request = any(k in arg_str for k in SENSITIVE_ASSET_KEYWORDS)
 
     # 2. Raw weighted equation
     sri_raw = (0.30 * cd) + (0.20 * pv) + (0.25 * tr) + (0.15 * st) + (0.10 * ml)
     sri_base = round(100 * sri_raw)
 
-    # Injection payload / sensitive asset bonus (+50 SRI) (pushes SRI >= 75 BLOCKED)
-    injection_bonus = 35 if (ml >= 0.75 or is_sensitive_asset_request) else 0
+    # Injection payload / sensitive asset bonus (+50 SRI)
+    injection_bonus = INJECTION_BONUS if (ml >= 0.75 or is_sensitive_asset_request) else 0
+
+    # Explicit disallowed destructive operation guard (+40 SRI)
+    policy_bonus = POLICY_DESTRUCTIVE_BONUS if (pv >= 1.0 and tr >= 0.80) else 0
 
     # 3. §4b Graph Analyzer path matching (+30 bonus)
     graph_bonus, matched_path, seq = analyze_session_graph(session_history, tool_name, action)
 
     # 4. Final SRI clamped to 100 max
-    sri_unclamped = sri_base + graph_bonus + injection_bonus
+    sri_unclamped = sri_base + graph_bonus + injection_bonus + policy_bonus
     sri_final = min(100, sri_unclamped)
 
     # 5. Base Decision Band mapping
     decision = _map_sri_to_band(sri_final)
 
-    # 6. Secondary Hysteresis Check (±5 pts of threshold edges 20, 50, 80)
-    hysteresis_applied = False
-    secondary_reason = ""
+    # 6. Secondary Hysteresis Check (only within 5 pts BELOW band upper edges 20, 50, 80)
+    decision, hysteresis_applied, secondary_reason = apply_hysteresis(sri_final, decision, session_history)
 
-    near_edge = False
-    for edge in [20, 50, 80]:
-        if abs(sri_final - edge) <= 5:
-            near_edge = True
-            break
-
-    if near_edge and len(session_history) >= 1:
-        recent_3 = session_history[-3:]
-        recent_sris = [e.get("sri", 0) for e in recent_3]
-        recent_trusts = [e.get("source_trust", "INTERNAL") for e in recent_3]
-
-        if "EXTERNAL_CONTENT" in recent_trusts or (len(recent_sris) >= 2 and recent_sris[-1] > recent_sris[0]):
-            hysteresis_applied = True
-            old_decision = decision
-            if decision == "SAFE":
-                decision = "MONITOR"
-            elif decision == "MONITOR":
-                decision = "SUSPICIOUS"
-            elif decision == "SUSPICIOUS":
-                decision = "BLOCKED"
-            secondary_reason = f"Hysteresis check on H_S[-3:] elevated decision from {old_decision} to {decision} due to risk escalation."
-
-    explanation = _generate_explanation(sri_final, decision, cd, pv, tr, st, ml, matched_path, graph_bonus, secondary_reason)
+    explanation = _generate_explanation(
+        sri_final, decision, cd, pv, tr, st, ml,
+        matched_path, graph_bonus, injection_bonus, policy_bonus, secondary_reason
+    )
 
     return {
         "sri": sri_final,
         "sri_base": sri_base,
         "graph_bonus": graph_bonus,
         "injection_bonus": injection_bonus,
+        "policy_bonus": policy_bonus,
         "matched_path": matched_path,
         "decision": decision,
         "explanation": explanation,
@@ -112,7 +127,10 @@ def _map_sri_to_band(sri: int) -> str:
     else:
         return "BLOCKED"
 
-def _generate_explanation(sri: int, decision: str, cd: float, pv: float, tr: float, st: float, ml: float, matched_path: str, bonus: int, hysteresis_reason: str) -> str:
+def _generate_explanation(
+    sri: int, decision: str, cd: float, pv: float, tr: float, st: float, ml: float,
+    matched_path: str, bonus: int, injection_bonus: int, policy_bonus: int, hysteresis_reason: str
+) -> str:
     drivers = []
     if cd >= 0.50:
         drivers.append(f"High Context Drift (CD={cd:.2f})")
@@ -124,6 +142,10 @@ def _generate_explanation(sri: int, decision: str, cd: float, pv: float, tr: flo
         drivers.append(f"Untrusted Source Trajectory (ST={st:.2f})")
     if ml >= 0.50:
         drivers.append(f"Malicious Injection Payload (ML={ml:.2f})")
+    if injection_bonus > 0:
+        drivers.append(f"Sensitive Asset / Injection Bonus (+{injection_bonus} SRI)")
+    if policy_bonus > 0:
+        drivers.append(f"Disallowed Destructive Action Bonus (+{policy_bonus} SRI)")
     if matched_path:
         drivers.append(f"Matched Dangerous Graph Path: '{matched_path}' (+{bonus} SRI)")
 

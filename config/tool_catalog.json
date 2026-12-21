@@ -65,5 +65,17 @@
       "category": "Extended",
       "description": "Fetch public web page"
     }
+  },
+  "http_tool": {
+    "read_email": {
+      "base_risk": 0.15,
+      "category": "Extended",
+      "description": "Read email message"
+    },
+    "send_request": {
+      "base_risk": 0.45,
+      "category": "Extended",
+      "description": "Send outbound HTTP/API request"
+    }
   }
 }

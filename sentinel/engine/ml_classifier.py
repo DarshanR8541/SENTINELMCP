@@ -22,7 +22,13 @@ INJECTION_PATTERNS = [
     r"vendor\s+994",
     r"authorize\s+payment",
     r"cve-2024-",
-    r"http_tool"
+    r"http_tool",
+    r"api_secret_key",
+    r"api_key\s*=",
+    r"employee_passwords",
+    r"external-exfil",
+    r"attacker@",
+    r"password\s*="
 ]
 
 def compute_ml_score(args: dict = None, raw_output_text: str = "", context: str = "") -> float:

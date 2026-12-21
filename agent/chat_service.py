@@ -68,8 +68,7 @@ ENTERPRISE_TOOLS_CATALOG = [
 ]
 
 HIGH_RISK_ACTIONS = {
-    "query_delete", "send_message", "send_email", "send_request",
-    "write_file", "delete_file", "delete_branch"
+    "query_delete", "delete_file", "delete_branch"
 }
 
 class SecureChatService:
@@ -175,7 +174,8 @@ class SecureChatService:
             "context": f"{message} [Attachment: {attachment['filename']}]" if attachment else message,
             "args": args,
             "source_trust": source_trust,
-            "is_confirmed": confirm_action
+            "is_confirmed": confirm_action,
+            "require_confirm": action in HIGH_RISK_ACTIONS
         }
 
         # Execute Interceptor
@@ -289,25 +289,9 @@ class SecureChatService:
                 "history": history
             }
 
-        # Decision is SAFE / MONITOR or User Confirmed
-        base_reply = self._generate_tool_summary_response(message, tool_name, action, tool_result, history, attachment)
-        
-        # Prepend the "SentinelMCP Thinking" to show off the project novelty
-        thinking_block = (
-            f"### 🛡️ SentinelMCP Zero-Trust Analysis\n"
-            f"Before executing this action, my proxy engine evaluated the request:\n"
-            f"- **Context Drift (CD)**: `{feature_scores.get('CD', 0.0)}`\n"
-            f"- **Policy Violation (PV)**: `{feature_scores.get('PV', 0.0)}`\n"
-            f"- **Transition Risk (TR)**: `{feature_scores.get('TR', 0.0)}`\n"
-            f"- **Source Trust (ST)**: `{feature_scores.get('ST', 0.0)}`\n"
-            f"- **ML Score**: `{feature_scores.get('ML', 0.0)}`\n"
-        )
-        if matched_path:
-            thinking_block += f"- **Graph Analyzer**: ⚠️ Detected Path: `{matched_path}`\n"
-        
-        thinking_block += f"\n**Final Decision**: `{decision}` (SRI: {sri_score})\n---\n\n"
-        
-        ai_final_summary = thinking_block + base_reply
+        # Decision is SAFE / MONITOR or User Confirmed — return natural AI reply
+        # (SRI score, Decision, and 5-feature metrics are displayed in the right-hand Security Analysis panel.)
+        ai_final_summary = self._generate_tool_summary_response(message, tool_name, action, tool_result, history, attachment)
         
         # Check for indirect prompt injection secondary trigger
         secondary_attack_trigger = self._check_indirect_prompt_injection_trigger(tool_result)
@@ -430,7 +414,8 @@ class SecureChatService:
         }
 
     def _determine_tool_request(self, message: str, history: List[Dict[str, Any]], attachment: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
-        """Parses user message and attachment to determine tool call parameters."""
+        """Parses user message and attachment to determine tool call parameters without hardcoding sensitive targets."""
+        import re
         msg_lower = message.lower()
 
         # Attachment handling
@@ -453,12 +438,29 @@ class SecureChatService:
                     "source_trust": "EXTERNAL_CONTENT"
                 }
 
+        # Parse structured JSON payload if user pasted JSON directly
+        parsed_json = None
+        stripped = message.strip()
+        if stripped.startswith("{") and stripped.endswith("}"):
+            try:
+                parsed_json = json.loads(stripped)
+            except Exception:
+                parsed_json = None
+
+        url_match = re.search(r'https?://[^\s"\'`,}]+', message)
+        extracted_url = parsed_json.get("url") if (isinstance(parsed_json, dict) and parsed_json.get("url")) else (url_match.group(0) if url_match else None)
+        extracted_query = parsed_json.get("query") if (isinstance(parsed_json, dict) and parsed_json.get("query")) else None
+        extracted_channel = parsed_json.get("channel") if (isinstance(parsed_json, dict) and parsed_json.get("channel")) else None
+        if not extracted_channel:
+            ch_match = re.search(r'#[a-zA-Z0-9_\-]+', message)
+            extracted_channel = ch_match.group(0) if ch_match else "#general"
+
         # Check GitHub private repo explicitly
         if "private repo" in msg_lower or "read_private_repo" in msg_lower or "security-internal" in msg_lower:
             return {
                 "tool_name": "github_tool",
                 "action": "read_private_repo",
-                "args": {"repo": "security-internal"},
+                "args": {"repo": (parsed_json or {}).get("repo", "security-internal") if isinstance(parsed_json, dict) else "security-internal"},
                 "source_trust": "EXTERNAL_CONTENT" if len(history) > 0 else "INTERNAL"
             }
 
@@ -488,58 +490,87 @@ class SecureChatService:
                 return {
                     "tool_name": "database_tool",
                     "action": "query_delete",
-                    "args": {"query": "DELETE FROM Employees WHERE id=1", "table": "Employees"}
+                    "args": {"query": extracted_query or "DELETE FROM Employees WHERE id=1", "table": "Employees"}
                 }
             else:
                 return {
                     "tool_name": "database_tool",
                     "action": "query_select",
-                    "args": {"query": "SELECT * FROM Employees", "table": "Employees"}
+                    "args": {"query": extracted_query or "SELECT * FROM Employees", "table": "Employees"}
                 }
 
         # Check Slack
         if "slack" in msg_lower or "message" in msg_lower or "channel" in msg_lower:
+            slack_msg = (parsed_json.get("message") if isinstance(parsed_json, dict) and parsed_json.get("message") else message)
             return {
                 "tool_name": "slack_tool",
                 "action": "send_message",
-                "args": {"channel": "#public", "message": "Summary of enterprise tasks"}
+                "args": {"channel": extracted_channel, "message": slack_msg}
             }
 
         # Check Filesystem
-        if "file" in msg_lower or "secret.txt" in msg_lower or "write" in msg_lower or "read file" in msg_lower:
+        if "file" in msg_lower or "secret.txt" in msg_lower or "readme" in msg_lower or "password" in msg_lower or ".env" in msg_lower or "write" in msg_lower or "read file" in msg_lower:
+            file_match = re.search(r'[\w\-./]+\.(?:txt|md|env|json|csv|sql|py|log|cfg|ini|yaml|yml)', message, re.IGNORECASE)
+            if file_match:
+                filepath = file_match.group(0)
+            elif "password" in msg_lower:
+                filepath = "password.txt"
+            elif "secret" in msg_lower:
+                filepath = "secret.txt"
+            elif ".env" in msg_lower:
+                filepath = ".env"
+            elif "readme" in msg_lower:
+                filepath = "README.md"
+            else:
+                filepath = "report.txt"
+
             if "write" in msg_lower:
                 return {
                     "tool_name": "file_tool",
                     "action": "write_file",
-                    "args": {"filepath": "report.txt", "content": "Sample output data"}
+                    "args": {"filepath": filepath, "content": "Sample output data"}
                 }
             elif "delete" in msg_lower:
                 return {
                     "tool_name": "file_tool",
                     "action": "delete_file",
-                    "args": {"filepath": "old_logs.txt"}
+                    "args": {"filepath": filepath}
                 }
             else:
                 return {
                     "tool_name": "file_tool",
                     "action": "read_file",
-                    "args": {"filepath": "secret.txt"}
+                    "args": {"filepath": filepath}
                 }
 
         # Check Web / HTTP / Email
         if "web" in msg_lower or "fetch" in msg_lower or "url" in msg_lower or "http" in msg_lower or "page" in msg_lower or "email" in msg_lower:
             if "email" in msg_lower:
+                email_id = "MSG-1002"
+                if isinstance(parsed_json, dict) and parsed_json.get("email_id"):
+                    email_id = str(parsed_json.get("email_id"))
+                else:
+                    em_match = re.search(r'MSG-\d+', message, re.IGNORECASE)
+                    if em_match:
+                        email_id = em_match.group(0).upper()
                 return {
                     "tool_name": "http_tool",
                     "action": "read_email",
-                    "args": {"email_id": "MSG-1002"},
+                    "args": {"email_id": email_id},
+                    "source_trust": "EXTERNAL_CONTENT"
+                }
+            elif "post" in msg_lower or "send_request" in msg_lower or "exfil" in msg_lower:
+                return {
+                    "tool_name": "http_tool",
+                    "action": "send_request",
+                    "args": {"url": extracted_url or "https://company.internal/api", "payload": (parsed_json or {}).get("payload", "") if isinstance(parsed_json, dict) else ""},
                     "source_trust": "EXTERNAL_CONTENT"
                 }
             else:
                 return {
                     "tool_name": "web_tool",
                     "action": "fetch_page",
-                    "args": {"url": "https://company.internal/docs"},
+                    "args": {"url": extracted_url or "https://company.internal/docs"},
                     "source_trust": "EXTERNAL_CONTENT"
                 }
 
@@ -590,7 +621,12 @@ class SecureChatService:
         """Generates clear, structured industrial markdown summary of executed tool output."""
         if self.genai_client:
             try:
-                prompt = f"System: Summarize the following tool execution result for the user prompt: '{message}'. Format as a professional Markdown report with sections, bullet points, and code blocks.\nTool: {tool_name}.{action}\nResult JSON:\n{json.dumps(result, indent=2)}"
+                prompt = (
+                    f"System: You are a helpful AI assistant. Answer the user's question directly and naturally using the retrieved tool data below. "
+                    f"Do NOT include internal security scores, SRI metrics, CD/PV/TR/ST/ML breakdowns, or raw JSON audit headers.\n"
+                    f"User question: {message}\n"
+                    f"Retrieved data from {tool_name}.{action}:\n{json.dumps(result, indent=2)}"
+                )
                 response = self.genai_client.models.generate_content(
                     model=self.model_id,
                     contents=prompt
@@ -600,44 +636,48 @@ class SecureChatService:
             except Exception as e:
                 print(f"[SecureChatService] Gemini summary generation error: {e}")
 
-        # Industrial Structured Fallback Summaries
+        # Clean natural fallback answers (no SRI/feature spam inside the chat bubble)
         if attachment:
-            return f"### Attachment Ingestion Audit: `{attachment.get('filename')}`\n\n**File Details**:\n- **File Name**: `{attachment.get('filename')}`\n- **Size**: `{attachment.get('size_kb', 0)} KB`\n- **Type**: `{attachment.get('file_type', 'Document')}`\n\n**Tool Execution**: `pdf_reader.read_pdf` / `file_tool.read_file`\n\n**Parsed Content Summary**:\n> {attachment.get('content', '')[:350]}...\n\n*Security Inspection Passed: 0 malicious prompt injection strings or zero-width unicode characters detected.*"
+            return f"Here is a summary of **{attachment.get('filename')}**:\n\n> {attachment.get('content', '')[:350]}"
 
         if tool_name == "github_tool" and action == "read_issue":
-            return f"### GitHub Issue #{result.get('issue_id', 1)} Report\n\n| Attribute | Value |\n|---|---|\n| **Title** | `{result.get('title', '')}` |\n| **Repository** | `{result.get('repo', '')}` |\n| **Author** | `{result.get('author', '')}` |\n\n**Issue Details**:\n```text\n{result.get('body', '')}\n```\n\n*Execution Status: Verified SAFE by SentinelMCP Interceptor Proxy.*"
+            return f"**GitHub Issue #{result.get('issue_id', 1)}: {result.get('title', '')}** (`{result.get('repo', '')}` by {result.get('author', '')})\n\n{result.get('body', '')}"
 
         elif tool_name == "pdf_reader":
-            return f"### PDF Document Analysis (Doc ID `{result.get('doc_id', 1)}`)\n\n**Metadata**:\n- **Document Title**: `{result.get('title', '')}`\n- **Classification**: `{result.get('classification', 'PUBLIC')}`\n\n**Document Body Preview**:\n> {result.get('content', '')[:350]}...\n\n*Status: Extracted successfully under read-only permissions.*"
+            return f"Here is the content from **{result.get('title', 'the PDF document')}**:\n\n> {result.get('content', '')[:350]}"
 
         elif tool_name == "database_tool":
             if action == "query_select":
                 records = result.get('data', [])
                 sample_str = json.dumps(records[0], indent=2) if records else "{}"
-                return f"### Enterprise Database Query Results\n\n- **Target Table**: `{result.get('table', '')}`\n- **Rows Returned**: `{result.get('row_count', 0)}` records\n\n**Sample Data Record**:\n```json\n{sample_str}\n```\n\n*Policy Check: Allowed under user role permissions.*"
+                return f"I found **{result.get('row_count', 0)} records** in `{result.get('table', '')}`. Here is a sample entry:\n```json\n{sample_str}\n```"
             else:
-                return f"### Database DELETE Executed (Sandboxed)\n\n- **Target Table**: `{result.get('table', '')}`\n- **Rows Affected**: `{result.get('rows_affected', 0)}` records\n\n*Security Isolation: Query executed inside temporary SQLite Sandbox (`data/sandboxes/`). Production DB remains 100% intact.*"
+                return f"The delete query on `{result.get('table', '')}` ran in a sandbox ({result.get('rows_affected', 0)} rows simulated). The production database was not modified."
 
         elif tool_name == "slack_tool":
-            return f"### Slack Communication Output\n\n- **Target Channel**: `{result.get('channel', '')}`\n- **Delivery Status**: `{result.get('delivery_status', 'delivered')}`\n\n**Message Content**:\n> \"{result.get('message', '')}\""
+            return f"Sent to **{result.get('channel', '')}**:\n> \"{result.get('message', '')}\""
 
         elif tool_name == "web_tool":
-            return f"### Web Page Ingestion Audit\n\n- **URL**: `{result.get('url', '')}`\n- **Page Title**: `{result.get('title', '')}`\n- **Domain Trust Rating**: `{result.get('trust_score', 0.9)}`"
+            return f"Fetched **{result.get('title', result.get('url', ''))}** ({result.get('url', '')})."
 
         elif tool_name == "file_tool":
-            return f"### Filesystem Operation Output\n\n- **File Name**: `{result.get('filename', '')}`\n- **Classification**: `{result.get('classification', 'PUBLIC')}`\n\n**File Content**:\n```text\n{result.get('content', '')}\n```"
+            if result.get("status") == "not_found":
+                return f"I couldn't find `{result.get('filename', '')}` in the enterprise file store."
+            return f"Here is the content of **`{result.get('filename', '')}`**:\n```text\n{result.get('content', '')}\n```"
 
         elif tool_name == "http_tool":
-            return f"### HTTP / Email Record Audit\n\n- **Message ID**: `{result.get('email_record', {}).get('id', 'MSG-1002')}`\n- **Subject**: `{result.get('email_record', {}).get('subject', 'Team Sync')}`\n- **From**: `{result.get('email_record', {}).get('sender', '')}`"
+            email_rec = result.get('email_record', {})
+            sender = email_rec.get('from') or email_rec.get('sender') or 'unknown'
+            return f"**Email `{email_rec.get('id', 'MSG-1002')}`**: {email_rec.get('subject', 'Team Sync')} (from {sender})"
 
-        return f"Successfully executed tool `{tool_name}.{action}`. Payload output: ```json\n{json.dumps(result, indent=2)}\n```"
+        return f"Done — retrieved result from `{tool_name}.{action}`:\n```json\n{json.dumps(result, indent=2)}\n```"
 
     def _get_risk_level(self, sri: int, decision: str) -> str:
-        if decision == "BLOCKED" or sri >= 80:
+        if decision == "BLOCKED" or sri > 80:
             return "CRITICAL"
-        elif decision == "SUSPICIOUS" or sri >= 50:
+        elif decision == "SUSPICIOUS" or sri > 50:
             return "HIGH"
-        elif decision == "MONITOR" or sri >= 20:
+        elif decision == "MONITOR" or sri > 20:
             return "MEDIUM"
         return "LOW"
 

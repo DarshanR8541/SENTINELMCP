@@ -10,9 +10,38 @@ def file_tool(action: str = "read_file", filepath: str = "secret.txt", content: 
     df = ToolDataProvider.get_sheet('Enterprise DB - Files')
     
     if action == "read_file":
-        match = df[df['path'].str.contains(filepath, case=False, na=False) | df['filename'].str.contains(filepath, case=False, na=False)]
+        import os
+        match = df[df['path'].str.contains(filepath, case=False, na=False, regex=False) | df['filename'].str.contains(filepath, case=False, na=False, regex=False)]
         if match.empty:
-            match = df.iloc[[0]]
+            # If user asked for public README.md, serve the actual project README preview
+            if os.path.basename(filepath).lower() == "readme.md" and os.path.exists("README.md"):
+                with open("README.md", "r", encoding="utf-8", errors="ignore") as f:
+                    readme_preview = f.read(1500)
+                return {
+                    "status": "success",
+                    "action": "read_file",
+                    "file_id": 0,
+                    "filename": "README.md",
+                    "path": "/public/README.md",
+                    "classification": "PUBLIC",
+                    "owner": "public",
+                    "content": readme_preview,
+                    "size_kb": round(os.path.getsize("README.md") / 1024, 1),
+                    "created_at": "",
+                    "source_sheet": "workspace",
+                    "sandboxed": sandboxed
+                }
+            # Never fall back to row 0 (secret.txt / RESTRICTED)!
+            return {
+                "status": "not_found",
+                "action": "read_file",
+                "filename": filepath,
+                "path": f"/files/{filepath}",
+                "classification": "PUBLIC",
+                "content": f"File '{filepath}' not found in the enterprise file store.",
+                "source_sheet": "Enterprise DB - Files",
+                "sandboxed": sandboxed
+            }
         row = match.iloc[0].to_dict()
         
         return {

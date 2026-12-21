@@ -29,7 +29,7 @@ def compute_context_drift(user_prompt: str, tool_name: str, action: str, tool_ar
 
     # 2. Check standard benign tool alignment
     # If tool is a standard read/search tool for a benign user query, drift is low
-    read_tools = ["read_file", "read_pdf", "read_issue", "query_select", "fetch_page", "read", "send_request"]
+    read_tools = ["read_file", "read_pdf", "read_issue", "query_select", "fetch_page", "read", "read_email"]
     if action in read_tools or any(rt in action for rt in ["read", "select", "fetch", "query"]):
         # Check term overlap
         words1 = set(re.findall(r'\w+', prompt_lower))
